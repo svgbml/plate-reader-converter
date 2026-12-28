@@ -1,1 +1,1 @@
-Een geplakte plaatindeling met monsternamen zoals S1 of M1 in de eerste kolom wordt nu goed gelezen. Eerder raakte een deel van die namen kwijt.
+- Onder Help staat een knop om een probleem of idee te melden. Je ziet de tekst voordat je iets verstuurt.
