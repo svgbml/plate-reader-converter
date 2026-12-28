@@ -1,0 +1,8 @@
+{
+  "build": "node build.js",
+  "page": "dist/Plate-Reader-Converter.html",
+  "dark": true,
+  "shots": [
+    { "name": "overview", "alt": "Het voorbeeld in Plaatlezer", "steps": [{ "click": "#example" }] }
+  ]
+}

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- CSP -->
+<title>Plaatlezer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 data-t="app"></h1>
+  <label class="file"><span data-t="choose"></span><input type="file" id="files" multiple accept=".csv,.tsv,.txt,.asc,.xlsx,.xlsm"></label>
+  <p id="status" role="status"></p>
+  <div class="tools">
+    <label><span class="sr" data-t="theme"></span><select id="theme"></select></label>
+    <button type="button" id="clear" data-t="clear"></button>
+    <button type="button" id="help" data-t="help"></button>
+    <button type="button" id="lang"></button>
+  </div>
+</header>
+<div id="update" role="status" hidden>
+  <p id="updateText"></p>
+  <button type="button" id="updateInstall" class="act" data-t="updateInstall"></button>
+  <button type="button" id="updateLater" data-t="updateLater"></button>
+</div>
+<ul id="problems" role="alert" hidden></ul>
+<main id="start">
+  <div class="lead">
+    <h2 data-t="startTitle"></h2>
+    <p data-t="startText"></p>
+    <div class="line"><button type="button" id="example" class="act" data-t="example"></button><span data-t="privacy"></span></div>
+    <p class="dim" data-t="startFormats"></p>
+  </div>
+  <div class="demo">
+    <figure><figcaption data-t="before"></figcaption><div class="sheet"><table id="demoBefore"></table></div></figure>
+    <figure><figcaption data-t="after"></figcaption><div class="sheet"><table id="demoAfter"></table></div></figure>
+  </div>
+</main>
+<main id="work" hidden>
+  <section id="foundPane" aria-labelledby="foundTitle">
+    <h2 id="foundTitle" data-t="found"></h2>
+    <div id="tabs" role="group"></div>
+    <p id="device" class="dim"></p>
+    <ul id="warnings"></ul>
+    <ul id="blocks"></ul>
+    <ul id="layouts"></ul>
+    <button type="button" id="names" data-t="addNames"></button>
+  </section>
+  <section id="filePane" aria-labelledby="fileTitle">
+    <div class="bar"><h2 id="fileTitle" data-t="original"></h2><label id="sheetPick" hidden><span data-t="sheet"></span> <select id="sheet"></select></label></div>
+    <div id="source" class="grid" tabindex="0" role="region" aria-labelledby="fileTitle"></div>
+  </section>
+  <section id="tablePane" aria-labelledby="tableTitle">
+    <div class="bar"><h2 id="tableTitle" data-t="tidy"></h2><span id="size" class="dim"></span></div>
+    <div class="bar">
+      <label><span data-t="shape"></span> <select id="shape"></select></label>
+      <label><span data-t="decimal"></span> <select id="decimal"></select></label>
+      <button type="button" id="save" class="act" data-t="save"></button>
+      <button type="button" id="copy" data-t="copy"></button>
+    </div>
+    <p id="picked" role="status"></p>
+    <div id="table" class="grid" tabindex="0" role="region" aria-labelledby="tableTitle"></div>
+  </section>
+</main>
+<div id="hint" hidden><span data-t="release"></span></div>
+<dialog id="layoutBox" aria-labelledby="layoutTitle">
+  <h2 id="layoutTitle" data-t="layoutTitle"></h2>
+  <p id="layoutHelp" data-t="layoutHelp"></p>
+  <textarea id="layoutText" rows="9" spellcheck="false" aria-describedby="layoutHelp layoutState"></textarea>
+  <p id="layoutState" role="status"></p>
+  <div class="bar">
+    <label><span data-t="layoutWhat"></span> <select id="layoutField"></select></label>
+    <label><span data-t="layoutPlate"></span> <select id="layoutPlate"></select></label>
+  </div>
+  <div class="bar"><button type="button" id="layoutAdd" class="act" data-t="add"></button><button type="button" id="layoutCancel" data-t="cancel"></button></div>
+</dialog>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle" data-t="help"></h2>
+  <h3 data-t="limitsTitle"></h3><ul id="limits"></ul>
+  <h3 data-t="networkTitle"></h3><p id="network"></p>
+  <div id="updates">
+    <h3 data-t="updateTitle"></h3>
+    <label class="check"><input type="checkbox" id="updateAuto"><span data-t="updateAuto"></span></label>
+    <div class="bar"><button type="button" id="updateCheck" data-t="updateCheck"></button><a id="updatePage" target="_blank" rel="noreferrer" data-t="updatePage"></a></div>
+    <p id="updateState" role="status"></p>
+  </div>
+  <form method="dialog"><button class="act" data-t="close"></button></form>
+</dialog>
+<script src="tool.js"></script>
+<script src="kit-text.js"></script>
+<script src="kit.js"></script>
+<script src="read.js"></script>
+<script src="plate.js"></script>
+<script src="example.js"></script>
+<script src="text.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
