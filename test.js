@@ -125,6 +125,20 @@ test('own plate layouts: grid, list and bare table', () => {
   assert.deepEqual([rows.find((r) => r.well === 'A1').sample, rows.find((r) => r.well === 'A2').sample], ['kater', 'STD1']);
 });
 
+test('a pasted grid with names that look like wells, such as S1', () => {
+  const got = (text) => Object.fromEntries(Plate.layoutFrom(text).cells.map((x) => [Plate.wellName(x.row, x.col), x.text]));
+  assert.deepEqual(got('S1\tS1\tM1\nS2\tS2\tM2\nB\tB\tB1'), { A1: 'S1', A2: 'S1', A3: 'M1', B1: 'S2', B2: 'S2', B3: 'M2', C1: 'B', C2: 'B', C3: 'B1' });
+  assert.deepEqual(got('S1\tS2\tS3\nS4\tS5\tS6'), { A1: 'S1', A2: 'S2', A3: 'S3', B1: 'S4', B2: 'S5', B3: 'S6' });
+  assert.deepEqual(got('S1\tblanco\nS2\tcontrole'), { A1: 'S1', A2: 'blanco', B1: 'S2', B2: 'controle' });
+  assert.deepEqual(got('M1\tM1\nB\tB'), { A1: 'M1', A2: 'M1', B1: 'B', B2: 'B' });
+  assert.deepEqual(got('M1\tx\nM1\ty'), { A1: 'M1', A2: 'x', B1: 'M1', B2: 'y' });
+  // lists stay lists, also when the names look like wells
+  assert.deepEqual(got('A1\tS1\nA2\tS1\nB1\tM1'), { A1: 'S1', A2: 'S1', B1: 'M1' });
+  assert.deepEqual(got('A1\tm1\t10\t10\nA2\tm2\t5\t10'), { A1: 'm1', A2: 'm2' });
+  assert.deepEqual(got('Well\tNaam\tPlaat\nS1\tm1\tP2\nT1\tm2\tP2'), { S1: 'm1', T1: 'm2' });
+  assert.deepEqual(got('\t1\t2\nA\tS1\tS1\nB\tM1\tM1'), { A1: 'S1', A2: 'S1', B1: 'M1', B2: 'M1' });
+});
+
 test('the three shapes hold the same values and know where each came from', () => {
   const rows = Plate.tidy(Example.files.map((f) => parse(f.text, f.name))), heads = TEXT.en.heads, sum = (list) => list.reduce((a, v) => a + (typeof v === 'number' ? v : 0), 0);
   const total = sum(rows.map((r) => r.value));

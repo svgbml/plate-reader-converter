@@ -706,9 +706,12 @@ const Plate = (() => {
   function layoutFrom(text) {
     const sheet = Read.text(text)[0], rows = sheet.rows.filter((r) => r.some((v) => !blank(v))), cells = [];
     const put = (row, col, v, r) => { if (!blank(v) && row >= 0 && row < 32 && col < 48) cells.push({ row, col, text: str(v), r, c: 0, plate: '' }); };
-    const letterRows = rows.filter((r) => rowIndex(r[0]) >= 0 && !wellOf(r[0]));
-    if (rows.filter((r) => wellOf(r[0])).length >= rows.length / 2) rows.forEach((r, i) => { const w = wellOf(r[0]); if (w) put(w.row, w.col, r[1], i); });
-    else if (letterRows.length >= 1 && letterRows.length >= rows.length - 1) letterRows.forEach((r, i) => r.slice(1).forEach((v, c) => put(rowIndex(r[0]), c, v, i)));
+    const letterRows = rows.filter((r) => rowIndex(r[0]) >= 0 && !wellOf(r[0])), wells = rows.map((r) => wellOf(r[0])).filter(Boolean), full = (r) => r.filter((v) => !blank(v)).map(str);
+    // Sample names such as S1 look like wells. In a list every well occurs once, in rows A to P, and the columns after it hold no wells or repeats.
+    const names = !/well/i.test(str(rows[0]?.[0])) && (new Set(wells.map((w) => w.row * 48 + w.col)).size < wells.length || wells.some((w) => w.row > 15 && rows.length <= 384)
+      || rows.some((r) => wellOf(r[0]) && (full(r).length > 4 || full(r).slice(1).includes(str(r[0])) || r.slice(2).some((v) => wellOf(v)))));
+    if (!names && wells.length >= rows.length / 2) rows.forEach((r, i) => { const w = wellOf(r[0]); if (w) put(w.row, w.col, r[1], i); });
+    else if (letterRows.length >= 1 && rows.every((r, i) => letterRows.includes(r) || (i === 0 && (blank(r[0]) || number(r[1]) === 1)))) letterRows.forEach((r, i) => r.slice(1).forEach((v, c) => put(rowIndex(r[0]), c, v, i)));
     else { const body = number(rows[0]?.[0]) === 1 && number(rows[0]?.[1]) === 2 && rows.length > 1 ? rows.slice(1) : rows; body.forEach((r, y) => r.forEach((v, c) => put(y, c, v, y))); }
     return cells.length ? { layout: 'sample', plate: '', cells } : null;
   }
