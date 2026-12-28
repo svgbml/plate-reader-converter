@@ -5,6 +5,7 @@ Maakt van ruwe exports van een plate reader één nette tabel. Elke gemeten waar
 *English: turns raw plate reader exports into one tidy table, offline in your browser. Use the English button at the top right.*
 
 <!-- screenshots:start -->
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png"><img src="docs/screenshots/overview.png" alt="Het voorbeeld in Plaatlezer" width="1200"></picture>
 <!-- screenshots:end -->
 
 ## Gebruiken
