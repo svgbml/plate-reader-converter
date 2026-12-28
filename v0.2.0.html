@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://raw.githubusercontent.com/svgbml/plate-reader-converter/program/; form-action 'none'; base-uri 'none'">
+<title>Plaatlezer</title>
+<link rel="icon" href="data:,">
+<style>
+/* A printed export on a desk, marked with highlighters: a measurement keeps its marker colour from the file to the tidy table.
+   Only the markers and the bar at the top have colour; everything else stays paper and ink. */
+:root { color-scheme:light dark;
+  --bar:light-dark(#ffe94a,#4a4200); --bar-ink:light-dark(#1b1a10,#fff3a0); --bar-line:light-dark(#1b1a10,#a99a2a);
+  --desk:light-dark(#e9ebe8,#1a1b19); --paper:light-dark(#fff,#242623); --ink:light-dark(#1b1c1a,#ecede9); --dim:light-dark(#585c55,#b0b4ab); --line:light-dark(#c9cdc5,#444840); --faint:light-dark(#f3f4f1,#2d302b);
+  --act:light-dark(#1b1c1a,#ffe94a); --act-ink:light-dark(#fff,#1b1a10); --focus:light-dark(#0050c8,#8fc2ff); --alarm:light-dark(#9c1c00,#ffab91); --alarm-wash:light-dark(#ffe6de,#46251a); --rim:light-dark(#c9cdc5,#4c5048);
+  --m1:light-dark(#fff27a,#5e5400); --m2:light-dark(#ffb9dd,#6d2850); --m3:light-dark(#b4f29b,#285a1c); --m4:light-dark(#a6e4ff,#0f506c); --m5:light-dark(#ffcf94,#6e4208); --m6:light-dark(#d9c6ff,#4a3580); --m7:light-dark(#a3f0dc,#0d574a); --m8:light-dark(#ffc4b8,#74322a);
+  --dot1:#b89f00; --dot2:#d63a93; --dot3:#3f9e1c; --dot4:#1187bd; --dot5:#d67600; --dot6:#7e56d8; --dot7:#0c9379; --dot8:#d9513c;
+  --type:"Trebuchet MS","Fira Sans","Segoe UI",system-ui,sans-serif }
+:root[data-theme=light] { color-scheme:light }
+:root[data-theme=dark] { color-scheme:dark }
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0; min-height:100dvh; display:flex; flex-direction:column; color:var(--ink); background:var(--desk); font:15px/1.45 var(--type) }
+h1, h2, h3, p, ul, figure { margin:0; padding:0 }
+ul { list-style:none }
+h1 { font-size:1.35rem; font-weight:700; letter-spacing:-.01em }
+h2 { font-size:1.1rem; font-weight:700 }
+h3 { font-size:1rem; margin:1rem 0 .25rem }
+p { max-width:72ch }
+a { color:inherit }
+.dim { color:var(--dim) }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+button, .file, select, input[type=text], textarea { font:inherit; color:var(--ink); background:var(--paper); border:1px solid var(--dim); border-radius:2px; min-height:36px; padding:.25rem .7rem }
+select { max-width:100%; padding-inline:.4rem }
+button, .file, select { cursor:pointer }
+button:hover:not(:disabled), select:hover { background:var(--faint); border-color:var(--ink) }
+button:disabled { color:var(--dim); border-style:dashed; background:none; cursor:not-allowed }
+.act { background:var(--act); border-color:var(--act); color:var(--act-ink); font-weight:700 }
+.act:hover:not(:disabled) { background:var(--act); text-decoration:underline }
+.act:disabled { font-weight:400 }
+:focus-visible, .file:focus-within { outline:3px solid var(--focus); outline-offset:2px }
+.x { min-height:0; border:0; background:none; padding:.1rem .45rem; font-size:1.1rem; line-height:1.2 }
+.bar { display:flex; flex-wrap:wrap; gap:.4rem .9rem; align-items:center }
+.check { display:flex; gap:.5rem; align-items:center; min-height:32px; cursor:pointer }
+input[type=checkbox] { width:1.1rem; height:1.1rem; margin:0; accent-color:var(--act); flex:none }
+
+header { display:flex; flex-wrap:wrap; gap:.5rem 1.1rem; align-items:center; padding:.55rem 1.1rem; background:var(--bar); color:var(--bar-ink); border-bottom:2px solid var(--bar-line) }
+header .file { position:relative; display:inline-flex; align-items:center; background:var(--bar-ink); color:light-dark(#fff,#1b1a10); border-color:var(--bar-ink); font-weight:700 }
+.file input { position:absolute; opacity:0; width:1px; height:1px }
+header button, header select { background:none; color:inherit; border-color:transparent }
+header button:hover:not(:disabled), header select:hover { background:light-dark(#fff27a,#5e5400); border-color:currentColor }
+header button:disabled { color:inherit; opacity:.65; border-color:transparent }
+header option { background:var(--paper); color:var(--ink) }
+header .tools { margin-left:auto; display:flex; flex-wrap:wrap; gap:.2rem }
+#status:empty { display:none }
+#update { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center; padding:.6rem 1.1rem; background:var(--paper); border-bottom:1px solid var(--line) }
+#update p { flex:1 1 18rem }
+#problems { background:var(--alarm-wash); color:var(--alarm); padding:.6rem 1.1rem; font-weight:700 }
+
+#start { grid-template-columns:minmax(0,1fr); flex:1; padding:clamp(1.25rem,4vw,3.5rem) clamp(1rem,4vw,3.5rem); display:grid; gap:clamp(1.5rem,4vw,3.5rem); align-content:center; max-width:88rem; width:100%; margin-inline:auto }
+.lead { align-content:center; display:grid; gap:1.1rem }
+.lead h2 { font-size:clamp(1.9rem,3.6vw,3rem); line-height:1.08; letter-spacing:-.02em; max-width:15ch; text-wrap:balance }
+.lead p { font-size:1.08rem; max-width:52ch }
+.lead .dim { font-size:.95rem; max-width:62ch }
+.line { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center }
+.demo { display:grid; grid-template-columns:minmax(0,1fr); gap:1.2rem; align-content:center; min-width:0 }
+figure, .lead { min-width:0 }
+figcaption { font-weight:700; margin-bottom:.35rem }
+.sheet { overflow-x:auto; background:var(--paper); border:1px solid var(--line) }
+.sheet table { border-collapse:collapse; font-variant-numeric:tabular-nums; white-space:nowrap; width:100% }
+.sheet td, .sheet th { padding:.28rem .7rem; text-align:left; border-bottom:1px solid var(--line); height:2rem }
+.sheet tr:last-child td { border-bottom:0 }
+
+#work { flex:1; min-height:0; display:grid; gap:1px; background:var(--line) }
+#work > section { background:var(--desk); padding:.8rem 1rem; display:flex; flex-direction:column; gap:.6rem; min-width:0; min-height:0 }
+#work .bar h2 { margin-right:auto }
+#tabs { display:grid; gap:2px }
+#tabs span { display:flex; background:var(--paper) }
+#tabs button { border:0; background:none; text-align:left; overflow-wrap:anywhere }
+#tabs button:first-child { flex:1 }
+#tabs button[aria-pressed=true] { font-weight:700; box-shadow:inset 4px 0 0 var(--ink) }
+#warnings li { padding:.4rem .6rem; background:var(--alarm-wash); color:var(--alarm); margin-bottom:.3rem }
+#blocks { display:grid; gap:.5rem }
+#blocks > li { display:grid; grid-template-columns:auto minmax(0,1fr); gap:.3rem .6rem; padding:.5rem; background:var(--paper); border-left:9px solid var(--mark) }
+#blocks > li.off { border-left-color:var(--line) }
+#blocks > li.off .map { filter:grayscale(1); opacity:.5 }
+#blocks p { font-size:.88rem; line-height:1.35 }
+.jump { padding:3px; min-height:0; border-color:transparent; background:none; align-self:start }
+.map { display:block; width:72px; height:48px }
+.name { display:flex; align-items:center; gap:.45rem }
+.name input[type=text] { flex:1; min-width:0; min-height:30px; padding:.1rem .35rem; font-weight:700; border-color:transparent }
+.name input[type=text]:hover, .name input[type=text]:focus { border-color:var(--dim) }
+.alarm { grid-column:1/-1; background:var(--alarm-wash); color:var(--alarm); padding:.4rem .5rem }
+#layouts li { display:flex; align-items:center; justify-content:space-between; font-size:.9rem; padding:.15rem 0 }
+#names { align-self:start }
+#picked { min-height:2.9em; overflow-wrap:anywhere }
+
+.m1 { --mark:var(--m1) } .m2 { --mark:var(--m2) } .m3 { --mark:var(--m3) } .m4 { --mark:var(--m4) } .m5 { --mark:var(--m5) } .m6 { --mark:var(--m6) } .m7 { --mark:var(--m7) } .m8 { --mark:var(--m8) }
+td[class^=m], .cells [class*=m] { background:var(--mark) }
+.grid { flex:1; min-height:16rem; overflow:auto; background:var(--paper); border:1px solid var(--line); font-size:.86rem; font-variant-numeric:tabular-nums; overscroll-behavior:contain; position:relative }
+.grid .top { position:sticky; top:0; z-index:2; display:flex; height:27px; background:var(--faint); border-bottom:1px solid var(--dim) }
+.grid .corner { position:sticky; left:0; width:52px; flex:none; background:var(--faint); z-index:1 }
+.grid .body { display:flex }
+.grid .gutter { position:sticky; left:0; width:52px; flex:none; background:var(--faint); z-index:1; color:var(--dim); text-align:right }
+.grid .heads, .grid .cells { position:relative; flex:none }
+.grid .heads { font-weight:700 }
+.grid .heads div, .grid .gutter div, .grid .cells div { position:absolute; height:25px; line-height:25px; padding:0 .45rem; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.grid .cells .num { text-align:right }
+.grid .cells .text { box-shadow:inset 0 -2px 0 var(--dim) }
+.grid .cells .off { background:repeating-linear-gradient(-45deg,transparent 0 5px,var(--mark) 5px 7px) }
+.grid .cells [class*=m]:not(.num,.text,.off) { cursor:pointer }
+.grid .cells .here { outline:3px solid var(--ink); outline-offset:-3px; font-weight:700 }
+
+#hint { position:fixed; inset:0; z-index:5; display:grid; place-items:center; background:color-mix(in srgb,var(--bar) 94%,transparent); color:var(--bar-ink); font-size:2rem; font-weight:700; pointer-events:none }
+dialog { border:0; border-top:10px solid var(--bar); border-radius:0; padding:1.3rem 1.5rem; width:min(44rem,94vw); color:var(--ink); background:var(--paper) }
+dialog::backdrop { background:rgba(20,20,14,.6) }
+#limits { list-style:disc; padding-left:1.2rem }
+dialog form { margin-top:1rem }
+#layoutBox[open] { display:grid; gap:.8rem }
+textarea { width:100%; resize:vertical; white-space:pre; overflow:auto }
+
+@media (min-width:1100px) {
+  #start { grid-template-columns:minmax(0,5fr) minmax(0,6fr) }
+  body:has(#work:not([hidden])) { height:100dvh; overflow:hidden }
+  #work { grid-template-columns:21rem minmax(0,5fr) minmax(0,7fr) }
+  #foundPane { overflow-y:auto }
+  .grid { min-height:0 }
+}
+@media (max-width:1099px) { .grid { height:26rem; flex:none } }
+@media (max-width:560px) { header .tools { margin-left:0 } header h1 { flex:1 } .bar label, .bar select { max-width:100% } }
+@media print { header, button, #picked { display:none !important } }
+#table .cells .here { outline:0; box-shadow:inset 0 3px 0 var(--ink),inset 0 -3px 0 var(--ink) }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="app"></h1>
+  <label class="file"><span data-t="choose"></span><input type="file" id="files" multiple accept=".csv,.tsv,.txt,.asc,.xlsx,.xlsm"></label>
+  <p id="status" role="status"></p>
+  <div class="tools">
+    <label><span class="sr" data-t="theme"></span><select id="theme"></select></label>
+    <button type="button" id="clear" data-t="clear"></button>
+    <button type="button" id="help" data-t="help"></button>
+    <button type="button" id="lang"></button>
+  </div>
+</header>
+<div id="update" role="status" hidden>
+  <p id="updateText"></p>
+  <button type="button" id="updateInstall" class="act" data-t="updateInstall"></button>
+  <button type="button" id="updateLater" data-t="updateLater"></button>
+</div>
+<ul id="problems" role="alert" hidden></ul>
+<main id="start">
+  <div class="lead">
+    <h2 data-t="startTitle"></h2>
+    <p data-t="startText"></p>
+    <div class="line"><button type="button" id="example" class="act" data-t="example"></button><span data-t="privacy"></span></div>
+    <p class="dim" data-t="startFormats"></p>
+  </div>
+  <div class="demo">
+    <figure><figcaption data-t="before"></figcaption><div class="sheet"><table id="demoBefore"></table></div></figure>
+    <figure><figcaption data-t="after"></figcaption><div class="sheet"><table id="demoAfter"></table></div></figure>
+  </div>
+</main>
+<main id="work" hidden>
+  <section id="foundPane" aria-labelledby="foundTitle">
+    <h2 id="foundTitle" data-t="found"></h2>
+    <div id="tabs" role="group"></div>
+    <p id="device" class="dim"></p>
+    <ul id="warnings"></ul>
+    <ul id="blocks"></ul>
+    <ul id="layouts"></ul>
+    <button type="button" id="names" data-t="addNames"></button>
+  </section>
+  <section id="filePane" aria-labelledby="fileTitle">
+    <div class="bar"><h2 id="fileTitle" data-t="original"></h2><label id="sheetPick" hidden><span data-t="sheet"></span> <select id="sheet"></select></label></div>
+    <div id="source" class="grid" tabindex="0" role="region" aria-labelledby="fileTitle"></div>
+  </section>
+  <section id="tablePane" aria-labelledby="tableTitle">
+    <div class="bar"><h2 id="tableTitle" data-t="tidy"></h2><span id="size" class="dim"></span></div>
+    <div class="bar">
+      <label><span data-t="shape"></span> <select id="shape"></select></label>
+      <label><span data-t="decimal"></span> <select id="decimal"></select></label>
+      <button type="button" id="save" class="act" data-t="save"></button>
+      <button type="button" id="copy" data-t="copy"></button>
+    </div>
+    <p id="picked" role="status"></p>
+    <div id="table" class="grid" tabindex="0" role="region" aria-labelledby="tableTitle"></div>
+  </section>
+</main>
+<div id="hint" hidden><span data-t="release"></span></div>
+<dialog id="layoutBox" aria-labelledby="layoutTitle">
+  <h2 id="layoutTitle" data-t="layoutTitle"></h2>
+  <p id="layoutHelp" data-t="layoutHelp"></p>
+  <textarea id="layoutText" rows="9" spellcheck="false" aria-describedby="layoutHelp layoutState"></textarea>
+  <p id="layoutState" role="status"></p>
+  <div class="bar">
+    <label><span data-t="layoutWhat"></span> <select id="layoutField"></select></label>
+    <label><span data-t="layoutPlate"></span> <select id="layoutPlate"></select></label>
+  </div>
+  <div class="bar"><button type="button" id="layoutAdd" class="act" data-t="add"></button><button type="button" id="layoutCancel" data-t="cancel"></button></div>
+</dialog>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle" data-t="help"></h2>
+  <h3 data-t="limitsTitle"></h3><ul id="limits"></ul>
+  <h3 data-t="networkTitle"></h3><p id="network"></p>
+  <div id="updates">
+    <h3 data-t="updateTitle"></h3>
+    <label class="check"><input type="checkbox" id="updateAuto"><span data-t="updateAuto"></span></label>
+    <div class="bar"><button type="button" id="updateCheck" data-t="updateCheck"></button><a id="updatePage" target="_blank" rel="noreferrer" data-t="updatePage"></a></div>
+    <p id="updateState" role="status"></p>
+  </div>
+  <form method="dialog"><button class="act" data-t="close"></button></form>
+</dialog>
+<script>
+'use strict';
+// Everything that differs per tool and is needed in more than one place.
+const TOOL = {
+  id: 'plate-reader-converter',          // name of the repository; also the prefix for everything stored in the browser
+  version: '0.2.0',      // the release gets the same number, with a v in front
+  file: 'Plate-Reader-Converter.html',      // the finished program in dist/
+  connect: [],  // addresses the tool gets data from; if empty, the browser blocks all internet once a file is open
+};
+if (typeof module !== 'undefined') module.exports = TOOL;
+</script>
+<script>
+'use strict';
+// Texts of the shared parts. The texts of the tool itself are in text.js; a text there with the same name wins.
+globalThis.KIT_TEXT = {
+  nl: {
+    other: 'English', help: 'Uitleg', close: 'Sluiten', clear: 'Leegmaken', release: 'Laat los om te openen', limitsTitle: 'Waar je op moet letten',
+    theme: 'Weergave', theme_system: 'Zoals het apparaat', theme_light: 'Licht', theme_dark: 'Donker',
+    networkTitle: 'Internet', networkSealed: 'Je bestanden blijven op je eigen computer. Zodra je een bestand opent, blokkeert de browser elke verbinding, tot je op Leegmaken klikt.',
+    networkOther: 'Het programma haalt gegevens op bij: {hosts}.', networkUpdates: 'Het gedownloade programma kijkt hoogstens één keer per dag bij GitHub of er een nieuwe versie is.', versionNow: 'Dit is versie {v}.',
+    feedbackTitle: 'Feedback', feedbackOpen: 'Feedback geven op GitHub', feedbackText: 'Opent een bericht op GitHub met alleen de naam en versie van dit programma, je browser en de taal al ingevuld. Je leest het na en verstuurt het zelf. Daarvoor heb je een GitHub-account nodig, en iedereen kan het bericht lezen.',
+    feedbackWhat: '**Wat gaat er mis, of wat mis je?**', feedbackBefore: '**Wat deed je vlak daarvoor?**', feedbackPublic: '_Iedereen kan dit lezen. Zet er geen zaakgegevens, namen of eigen bestanden in._',
+    feedbackLang: 'Nederlands', feedbackFile: 'geopend als bestand', feedbackWeb: 'geopend op een website',
+    progressOpen: 'Naar mijn voortgang', progressText: 'zet deze totalen op één pagina met die van de andere oefentools. Ze blijven in je browser.',
+    updateNew: 'Versie {v} staat klaar; je gebruikt {now}. Klik op Bijwerken en kies dit programmabestand om het te vervangen.',
+    updateInstall: 'Bijwerken', updateLater: 'Later', updateTitle: 'Updates', updateCheck: 'Zoek nu', updateAuto: 'Elke dag automatisch naar updates zoeken', updatePage: 'Alle versies op GitHub',
+    updateBusy: 'Bezig met zoeken.', updateNone: 'Je hebt de nieuwste versie.', updateFail: 'Zoeken lukte niet. Controleer je internetverbinding of probeer het later opnieuw.',
+    updateSealed: 'Er is een bestand open, dus internet is geblokkeerd. Klik eerst op Leegmaken.',
+    updateSaved: 'Versie {v} staat bij je downloads. Open dat bestand; het oude kun je weggooien.', updateWriteFail: 'Vervangen lukte niet. Download versie {v} via Uitleg, Alle versies op GitHub.',
+    updateDone: 'Bijgewerkt naar versie {v}.', updateElsewhere: 'Versie {v} is opgeslagen, maar dit is nog het oude bestand. Open het nieuwe.',
+  },
+  en: {
+    other: 'Nederlands', help: 'Help', close: 'Close', clear: 'Clear', release: 'Release to open', limitsTitle: 'Keep in mind',
+    theme: 'Appearance', theme_system: 'Same as device', theme_light: 'Light', theme_dark: 'Dark',
+    networkTitle: 'Internet', networkSealed: 'Your files stay on your own computer. As soon as you open a file, the browser blocks every connection, until you click Clear.',
+    networkOther: 'The program gets data from: {hosts}.', networkUpdates: 'The downloaded program asks GitHub at most once a day whether there is a new version.', versionNow: 'This is version {v}.',
+    feedbackTitle: 'Feedback', feedbackOpen: 'Give feedback on GitHub', feedbackText: 'Opens a message on GitHub with only the name and version of this program, your browser and the language filled in. You read it and send it yourself. You need a GitHub account for that, and everyone can read the message.',
+    feedbackWhat: '**What goes wrong, or what is missing?**', feedbackBefore: '**What did you do just before that?**', feedbackPublic: '_Everyone can read this. Do not include case data, names or your own files._',
+    feedbackLang: 'English', feedbackFile: 'opened as a file', feedbackWeb: 'opened on a website',
+    progressOpen: 'To my progress', progressText: 'puts these totals on one page with those of the other practice tools. They stay in your browser.',
+    updateNew: 'Version {v} is ready; you are using {now}. Click Update and choose this program file to replace it.',
+    updateInstall: 'Update', updateLater: 'Later', updateTitle: 'Updates', updateCheck: 'Check now', updateAuto: 'Check for updates automatically every day', updatePage: 'All versions on GitHub',
+    updateBusy: 'Checking.', updateNone: 'You have the latest version.', updateFail: 'Checking failed. Check your internet connection or try again later.',
+    updateSealed: 'A file is open, so internet is blocked. Click Clear first.',
+    updateSaved: 'Version {v} is in your downloads. Open that file; you can delete the old one.', updateWriteFail: 'Replacing failed. Download version {v} through Help, All versions on GitHub.',
+    updateDone: 'Updated to version {v}.', updateElsewhere: 'Version {v} is saved, but this is still the old file. Open the new one.',
+  },
+};
+</script>
+<script>
+'use strict';
+// Shared by all tools made from the starter kit: files, tables, language, theme, storage and updates.
+// Keep changes for one tool in app.js, so that this file stays the same everywhere.
+
+// ---------- without a screen (also used by test.js) ----------
+const Kit = {
+  // Reads comma, semicolon or tab separated text, with quotes, into rows of cells.
+  parseCsv(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const first = text.split(/\r?\n/, 1)[0].replace(/"[^"]*"/g, '');
+    const sep = [';', '\t', ','].map((s) => [first.split(s).length, s]).sort((a, b) => b[0] - a[0])[0][1];
+    const rows = [];
+    let row = [], cell = '', quoted = false;
+    const endRow = () => { row.push(cell); if (row.length > 1 || row[0].trim()) rows.push(row); row = []; cell = ''; };
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c !== '"') cell += c;
+        else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+      } else if (c === '"' && cell === '') quoted = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; endRow(); }
+      else cell += c;
+    }
+    if (cell || row.length) endRow();
+    return rows;
+  },
+  // Dutch Excel expects a semicolon and a decimal comma. Text that Excel would run as a formula gets an apostrophe.
+  toCsv(rows, lang) {
+    const nl = lang === 'nl', sep = nl ? ';' : ',';
+    const cell = (v) => {
+      if (typeof v === 'number') return nl ? String(v).replace('.', ',') : String(v);
+      let s = String(v ?? '');
+      if (/^[=+\-@\t\r]/.test(s) && Kit.number(s) === null) s = `'${s}`;
+      return /[";,\t\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+    };
+    return '\uFEFF' + rows.map((r) => r.map(cell).join(sep)).join('\r\n') + '\r\n';
+  },
+  // '1.234,5', '1,234.5', '12,4' and '1e-3' become numbers; anything else becomes null.
+  // One separator is read as the decimal sign, so '1.234' is 1.234.
+  number(s) {
+    s = String(s).trim().replace(/[\s\u00a0\u202f]/g, '');
+    if (/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s) || /^[+-]?\d{1,3}(\.\d{3}){2,}$/.test(s)) s = s.replaceAll('.', '').replace(',', '.');
+    else if (/^[+-]?\d{1,3}(,\d{3})+\.\d+$/.test(s) || /^[+-]?\d{1,3}(,\d{3}){2,}$/.test(s)) s = s.replaceAll(',', '');
+    else s = s.replace(',', '.');
+    return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : null;
+  },
+  isNewer(a, b) { // is version a newer than version b?
+    const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+    const i = x.findIndex((n, k) => n !== y[k]);
+    return i >= 0 && x[i] > y[i];
+  },
+};
+globalThis.Kit = Kit;
+
+if (typeof document !== 'undefined') {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+  // ---------- storage ----------
+  // All tools on svgbml.github.io share one storage, so every key starts with the name of the tool.
+  const recall = (key, fallback = null) => { try { return JSON.parse(localStorage.getItem(`${TOOL.id}:${key}`)) ?? fallback; } catch { return fallback; } };
+  const remember = (key, value) => { try { localStorage.setItem(`${TOOL.id}:${key}`, JSON.stringify(value)); return true; } catch { return false; } };
+
+  // ---------- language and theme ----------
+  let lang = recall('lang') || (navigator.language.startsWith('nl') ? 'nl' : 'en');
+  const all = (key) => TEXT[lang][key] ?? KIT_TEXT[lang][key];
+  const t = (key, vars = {}) => all(key).replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+  const num = (n, digits = 2) => (n === null ? '' : n.toLocaleString(lang === 'nl' ? 'nl-NL' : 'en-GB', { maximumFractionDigits: digits }));
+  const themes = ['system', 'light', 'dark'];
+  let theme = recall('theme', 'system');
+  function setTheme() {
+    if (theme === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme;
+    $('theme').value = theme;
+  }
+  function renderText() {
+    document.documentElement.lang = lang;
+    document.title = t('app');
+    document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+    $('lang').textContent = t('other');
+    $('lang').lang = lang === 'nl' ? 'en' : 'nl';
+    $('limits').replaceChildren(...all('limits').map((x) => el('li', {}, x)));
+    $('network').textContent = [TOOL.connect.length ? t('networkOther', { hosts: TOOL.connect.map((u) => new URL(u).host).join(', ') }) : t('networkSealed'), t('networkUpdates'), t('versionNow', { v: TOOL.version })].join(' ');
+    $('theme').replaceChildren(...themes.map((x) => el('option', { value: x }, t('theme_' + x))));
+    setTheme();
+    renderFeedback();
+    renderUpdate();
+    render(); // in app.js
+  }
+
+  // ---------- files ----------
+  function download(name, content, type = 'text/csv') {
+    const a = el('a', { href: URL.createObjectURL(new Blob([content], { type })), download: name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  // UTF-8, or the older Windows encoding that Excel and many instruments still write.
+  async function readText(file) {
+    const bytes = await file.arrayBuffer();
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
+  }
+  // Calls open(files) for the file button and for files dropped anywhere in the window.
+  function onFiles(open) {
+    let depth = 0;
+    const hint = (on) => { $('hint').hidden = !on; };
+    const hasFiles = (e) => e.dataTransfer?.types.includes('Files');
+    $('files').onchange = async (e) => { const list = [...e.target.files]; e.target.value = ''; if (list.length) { seal(); await open(list); } };
+    addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; hint(true); });
+    addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; hint(false); } });
+    addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+    addEventListener('drop', async (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; hint(false); const list = [...e.dataTransfer.files]; if (list.length) { seal(); await open(list); } });
+  }
+
+  // ---------- feedback ----------
+  // Fills in a new issue on GitHub. The person sees it there and sends it. Nothing from the person's files, answers or
+  // screen may go in here: only the name and version of the tool, the browser and the language.
+  function browserName(ua = navigator.userAgent) {
+    const [, name, v] = [['Edge', /Edg\w*\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/(\d+).*Safari/]]
+      .map(([n, re]) => [re.test(ua), n, ua.match(re)?.[1]]).find(([ok]) => ok) ?? [];
+    const on = [['Android', /Android/], ['iPhone/iPad', /iPhone|iPad/], ['Windows', /Windows/], ['macOS', /Macintosh/], ['Linux', /Linux|CrOS/]].find(([, re]) => re.test(ua))?.[0];
+    return [name ? `${name} ${v}` : '?', on].filter(Boolean).join(', ');
+  }
+  function feedbackUrl() {
+    const facts = [`${TOOL.id} ${TOOL.version}`, browserName(), t('feedbackLang'), t(location.protocol === 'file:' ? 'feedbackFile' : 'feedbackWeb')];
+    const body = `${t('feedbackWhat')}\n\n\n\n${t('feedbackBefore')}\n\n\n\n${t('feedbackPublic')}\n\n---\n${facts.join('\n')}\n`;
+    return `https://github.com/svgbml/${TOOL.id}/issues/new?body=${encodeURIComponent(body)}`;
+  }
+  const feedbackBox = el('div', { id: 'feedback' }); // the kit makes this itself, so index.html needs nothing for it
+  function renderFeedback() {
+    feedbackBox.replaceChildren(el('h3', {}, t('feedbackTitle')), el('p', {}, t('feedbackText')),
+      el('p', {}, el('a', { href: feedbackUrl(), target: '_blank', rel: 'noreferrer' }, t('feedbackOpen'))));
+    if (!feedbackBox.isConnected) $('updates').before(feedbackBox);
+  }
+
+  // ---------- progress of practice tools ----------
+  // Puts a link after an element that opens the page with the results of all practice tools.
+  // parts: [[name nl, name en, right, total], ...] in whole numbers, counted since the results were last cleared.
+  // points: the numbers are points instead of questions. Call it each time the results are drawn; without results it hides.
+  // Leave out a total whose parts are in the list too, or answers count twice. The part after # is not sent to a server.
+  const bothNames = (key) => [TEXT.nl[key], TEXT.en[key]];
+  const progressBox = el('p', { id: 'progressLink' });
+  function showProgress(after, parts, points = false) {
+    const p = parts.filter((x) => x[3] > 0);
+    const code = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({ v: 1, t: TOOL.id, k: points ? 'p' : 'n', p }))));
+    const href = `https://svgbml.github.io/#voortgang=${code.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+    progressBox.replaceChildren(el('a', { href, target: '_blank', rel: 'noreferrer' }, t('progressOpen')), ` ${t('progressText')}`);
+    progressBox.hidden = !p.length;
+    if (!progressBox.isConnected) after.after(progressBox);
+  }
+
+  // ---------- updates ----------
+  // The release workflow puts the newest program and latest.json on the branch "program".
+  // Only for the downloaded file: a page on the web is always the newest version.
+  const canUpdate = location.protocol === 'file:';
+  const source = `https://raw.githubusercontent.com/svgbml/${TOOL.id}/program/`;
+  const releases = `https://github.com/svgbml/${TOOL.id}/releases/latest`;
+  let updateState = null, newest = null, later = false, sealed = false; // newest: { version, bytes }, downloaded and checked
+  const get = async (name) => {
+    const r = await fetch(source + name, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(r.status);
+    return r;
+  };
+  function renderUpdate() {
+    const vars = { v: newest?.version, now: TOOL.version };
+    $('update').hidden = !newest || later;
+    $('updateText').textContent = newest ? t(updateState === 'updateSaved' || updateState === 'updateWriteFail' ? updateState : 'updateNew', vars) : '';
+    $('updates').hidden = !canUpdate;
+    $('updateAuto').checked = recall('auto', true);
+    $('updateCheck').disabled = sealed || updateState === 'updateBusy';
+    $('updatePage').href = releases;
+    $('updateState').textContent = sealed && !newest ? t('updateSealed') : updateState ? t(updateState, vars) : '';
+  }
+  async function checkUpdate() {
+    updateState = 'updateBusy';
+    renderUpdate();
+    try {
+      const { version, sha256 } = await (await get('latest.json')).json();
+      if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('version');
+      remember('newest', version);
+      if (Kit.isNewer(version, TOOL.version)) {
+        const bytes = await (await get(`v${version}.html`)).arrayBuffer();
+        const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
+        if (hash !== sha256) throw new Error('incomplete download');
+        newest = { version, bytes };
+        later = false;
+        updateState = 'updateNew';
+      } else updateState = 'updateNone';
+    } catch { updateState = 'updateFail'; } // offline, no release yet, or an incomplete download
+    remember('checked', Date.now());
+    renderUpdate();
+  }
+  // Chrome and Edge can replace the program itself; other browsers save the new file as a download.
+  async function installUpdate() {
+    const { version, bytes } = newest;
+    if (!globalThis.showSaveFilePicker) {
+      download(TOOL.file, bytes, 'text/html');
+      updateState = 'updateSaved';
+      return renderUpdate();
+    }
+    try {
+      const own = decodeURIComponent(location.pathname.split('/').pop()) || TOOL.file;
+      const handle = await showSaveFilePicker({ id: 'program', startIn: 'downloads', suggestedName: own, types: [{ accept: { 'text/html': ['.html'] } }] });
+      const out = await handle.createWritable();
+      await out.write(bytes);
+      await out.close();
+      remember('installed', version);
+      location.reload(); // the same file, now with the new version in it
+    } catch (e) {
+      if (e.name === 'AbortError') return; // the person closed the window
+      updateState = 'updateWriteFail';
+      renderUpdate();
+    }
+  }
+  // After this the browser refuses every connection until the page is loaded again.
+  // onFiles calls it; call it yourself when private data comes in another way, such as typing or pasting.
+  function seal() {
+    if (sealed || TOOL.connect.length) return;
+    sealed = true;
+    document.head.append(el('meta', { httpEquiv: 'Content-Security-Policy', content: "connect-src 'none'" }));
+    renderUpdate();
+  }
+
+  // ---------- start ----------
+  // app.js calls this once, after it has defined render().
+  function start() {
+    $('lang').onclick = () => { lang = lang === 'nl' ? 'en' : 'nl'; remember('lang', lang); renderText(); };
+    $('theme').onchange = () => { theme = $('theme').value; remember('theme', theme); setTheme(); };
+    $('help').onclick = () => $('about').showModal();
+    $('clear').onclick = () => location.reload(); // empties everything and allows the update check again
+    $('updateCheck').onclick = checkUpdate;
+    $('updateInstall').onclick = installUpdate;
+    $('updateLater').onclick = () => { later = true; renderUpdate(); };
+    $('updateAuto').onchange = () => remember('auto', $('updateAuto').checked);
+    renderText();
+    const installed = recall('installed'); // set just before the restart after an update
+    if (installed) {
+      remember('installed', null);
+      $('status').textContent = installed === TOOL.version ? t('updateDone', { v: installed }) : t('updateElsewhere', { v: installed });
+      if (installed !== TOOL.version) return;
+    }
+    const known = recall('newest') || TOOL.version;
+    if (canUpdate && recall('auto', true) && (Date.now() - recall('checked', 0) > 864e5 || Kit.isNewer(known, TOOL.version))) checkUpdate();
+  }
+  Object.assign(globalThis, { $, el, recall, remember, t, num, download, readText, onFiles, seal, start, showProgress, bothNames });
+  Object.defineProperty(globalThis, 'lang', { get: () => lang });
+}
+</script>
+<script>
+'use strict';
+// Turns the bytes of an export into sheets of cells: { name, rows: [[string or number, ...]] }.
+// Row and column numbers stay as they are in the file, so that every value can be traced back.
+const Read = (() => {
+  const fail = (code) => { throw Object.assign(new Error(code), { code }); };
+
+  // ---------- text: csv, tab separated, UTF-16 ----------
+  function decode(b) {
+    if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b);
+    if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b);
+    if (b.length > 3 && b[1] === 0 && b[3] === 0) return new TextDecoder('utf-16le').decode(b);
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('windows-1252').decode(b); }
+  }
+  // A quoted cell never runs on to the next line: one loose quote in a note would swallow the measurements after it.
+  function splitLine(line, sep) {
+    if (!line.includes('"')) return line.split(sep).map((c) => c.trim());
+    const cells = [];
+    let i = 0;
+    while (i <= line.length) {
+      let m = line.slice(i).match(/^\s*=?"((?:[^"]|"")*)"\s*/);
+      if (m && (i + m[0].length === line.length || line[i + m[0].length] === sep)) {
+        cells.push(m[1].replaceAll('""', '"').replace(/^="(.*)"$/, '$1').trim());
+        i += m[0].length + 1;
+      } else {
+        let end = line.indexOf(sep, i);
+        if (end < 0) end = line.length;
+        cells.push(line.slice(i, end).trim());
+        i = end + 1;
+      }
+    }
+    return cells;
+  }
+  function text(s) {
+    const lines = s.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
+    const wide = (sep) => lines.reduce((n, l) => n + (l.split(sep).length > 2), 0);
+    const [t, sc, c] = ['\t', ';', ','].map(wide);
+    // A tab or a semicolon in several lines is a separator; a comma can also be a decimal sign.
+    const tabs = lines.reduce((n, l) => n + l.includes('\t'), 0);
+    const sep = t > 1 && t >= sc ? '\t' : sc > 1 ? ';' : c > 0 && c >= tabs ? ',' : tabs ? '\t' : ';';
+    return lines.map((l) => splitLine(l, sep));
+  }
+
+  // ---------- Excel .xlsx: a zip file with XML ----------
+  async function inflate(bytes) {
+    const out = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
+    try { return new Uint8Array(await out.arrayBuffer()); } catch { return fail('broken'); }
+  }
+  function zipList(b) {
+    const d = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    let end = b.length - 22;
+    while (end >= 0 && d.getUint32(end, true) !== 0x06054b50) end--;
+    if (end < 0) fail('broken');
+    const files = new Map();
+    let at = d.getUint32(end + 16, true);
+    for (let i = d.getUint16(end + 10, true); i > 0 && at + 46 <= b.length; i--) {
+      const n = d.getUint16(at + 28, true), how = d.getUint16(at + 10, true), size = d.getUint32(at + 20, true), from = d.getUint32(at + 42, true);
+      files.set(new TextDecoder().decode(b.subarray(at + 46, at + 46 + n)), async () => {
+        const body = from + 30 + d.getUint16(from + 26, true) + d.getUint16(from + 28, true), raw = b.subarray(body, body + size);
+        return new TextDecoder().decode(how === 0 ? raw : how === 8 ? await inflate(raw) : fail('broken'));
+      });
+      at += 46 + n + d.getUint16(at + 30, true) + d.getUint16(at + 32, true);
+    }
+    return files;
+  }
+  const unxml = (s) => s.replace(/&(lt|gt|quot|apos|amp|#\d+|#x[\da-f]+);/gi, (_, e) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[e.toLowerCase()]
+    ?? String.fromCodePoint(/^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1)))).replace(/_x000D_/g, '');
+  const attr = (tag, name) => { const m = tag.match(new RegExp(`(?:^|\\s)(?:\\w+:)?${name}="([^"]*)"`)); return m ? unxml(m[1]) : null; };
+  const strings = (xml) => [...xml.replace(/<(?:\w+:)?rPh[\s\S]*?<\/(?:\w+:)?rPh>/g, '').matchAll(/<(?:\w+:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?t>/g)].map((m) => unxml(m[1])).join('');
+  const p2 = (n) => String(n).padStart(2, '0');
+  // Excel stores a time as a part of a day. Under 60 days it is a duration, above that a date.
+  function dateText(serial) {
+    const ms = Math.round(serial * 864e5);
+    if (serial < 60) {
+      const s = ms / 1000, h = Math.floor(s / 3600), rest = Math.round((s - h * 3600) * 1000) / 1000;
+      const sec = Math.round((rest % 60) * 1000) / 1000;
+      return `${h}:${p2(Math.floor(rest / 60))}:${sec < 10 ? '0' : ''}${sec}`;
+    }
+    const iso = new Date(Date.UTC(1899, 11, 30) + ms).toISOString();
+    return ms % 864e5 ? `${iso.slice(0, 10)} ${iso.slice(11, 19)}` : iso.slice(0, 10);
+  }
+  const column = (ref) => { let n = 0; for (const ch of ref) { const c = ch.charCodeAt(0) - 64; if (c < 1 || c > 26) break; n = n * 26 + c; } return n - 1; };
+  async function xlsx(b) {
+    const zip = zipList(b), get = async (n) => (zip.has(n) ? zip.get(n)() : '');
+    const book = await get('xl/workbook.xml');
+    if (!book) fail('notExcel');
+    const rels = new Map([...(await get('xl/_rels/workbook.xml.rels')).matchAll(/<(?:\w+:)?Relationship\s[^>]*>/g)].map(([r]) => [attr(r, 'Id'), attr(r, 'Target')]));
+    const shared = [...(await get('xl/sharedStrings.xml')).matchAll(/<(?:\w+:)?si(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?si>|<(?:\w+:)?si\s*\/>/g)].map((m) => strings(m[1] ?? ''));
+    const styles = await get('xl/styles.xml'), formats = new Map([...styles.matchAll(/<(?:\w+:)?numFmt\s[^>]*>/g)].map(([f]) => [attr(f, 'numFmtId'), attr(f, 'formatCode') ?? '']));
+    const xfs = styles.match(/<(?:\w+:)?cellXfs[\s\S]*?<\/(?:\w+:)?cellXfs>/)?.[0] ?? '';
+    const isDate = [...xfs.matchAll(/<(?:\w+:)?xf\s[^>]*>/g)].map(([x]) => {
+      const id = attr(x, 'numFmtId') ?? '0', n = Number(id);
+      if (formats.has(id)) return /[ymdhs]/i.test(formats.get(id).replace(/"[^"]*"|\\.|\[(?!h+\]|m+\]|s+\])[^\]]*\]|General/gi, ''));
+      return (n >= 14 && n <= 22) || (n >= 45 && n <= 47);
+    });
+    const sheets = [];
+    for (const [s] of book.matchAll(/<(?:\w+:)?sheet\s[^>]*>/g)) {
+      const target = rels.get(attr(s, 'id'));
+      if (!target) continue;
+      const xml = await get(target.startsWith('/') ? target.slice(1) : `xl/${target}`), rows = [];
+      let r = -1;
+      for (const [, open, body] of xml.matchAll(/<(?:\w+:)?row((?:\s[^>]*?)?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?row>)/g)) {
+        r = Number(attr(open, 'r') ?? r + 2) - 1;
+        if (r > 200000) break;
+        const row = [];
+        let c = -1;
+        for (const [, tag, inner = ''] of (body ?? '').matchAll(/<(?:\w+:)?c((?:\s[^>]*?)?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g)) {
+          const ref = attr(tag, 'r');
+          c = ref ? column(ref) : c + 1;
+          const type = attr(tag, 't'), v = inner.match(/<(?:\w+:)?v(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?v>/)?.[1];
+          let value = '';
+          if (type === 's') value = (shared[Number(v)] ?? '').trim();
+          else if (type === 'inlineStr') value = strings(inner).trim();
+          else if (v === undefined) continue;
+          else if (type === 'str' || type === 'e' || type === 'b' || type === 'd') value = unxml(v).trim();
+          else { value = Number(v); if (isDate[Number(attr(tag, 's') ?? 0)]) value = dateText(value); }
+          if (value !== '') row[c] = value;
+        }
+        rows[r] = Array.from(row, (x) => x ?? '');
+      }
+      sheets.push({ name: attr(s, 'name') ?? '', rows: Array.from(rows, (x) => x ?? []) });
+    }
+    return sheets;
+  }
+
+  return {
+    text: (s) => [{ name: '', rows: text(s) }],
+    async sheets(bytes) {
+      const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+      if (!b.length) fail('emptyFile');
+      if (b[0] === 0x50 && b[1] === 0x4b) return xlsx(b);
+      if (b[0] === 0xd0 && b[1] === 0xcf) fail('oldExcel'); // .xls, but also Gen5 .xpt and other project files
+      const s = decode(b);
+      if (/^\s*(<\?xml|<html|<!doctype)/i.test(s)) fail('xml');
+      if ((s.slice(0, 4000).match(/[\0-\x08\x0e-\x1f]/g) ?? []).length > 5) fail('binary');
+      return [{ name: '', rows: text(s) }];
+    },
+  };
+})();
+globalThis.Read = Read;
+</script>
+<script>
+'use strict';
+// Finds the plates in the cells of an export and makes one row per value. No screen here, so that test.js can run it.
+const Plate = (() => {
+  // ---------- cells ----------
+  const blank = (v) => v === undefined || v === null || v === '' || (typeof v === 'string' && !v.trim());
+  const str = (v) => (blank(v) ? '' : String(v).trim());
+  const number = (v) => (typeof v === 'number' ? v : blank(v) ? null : Kit.number(v));
+  const letters = (i) => (i < 26 ? String.fromCharCode(65 + i) : 'A' + String.fromCharCode(39 + i)); // 26 is AA, for 1536 wells
+  function rowIndex(v) { // A..Z, AA..AF; BMG writes a..f for AA..AF
+    const s = typeof v === 'string' ? v.trim() : '';
+    if (/^[A-Z]$/.test(s)) return s.charCodeAt(0) - 65;
+    if (/^[a-f]$/.test(s)) return s.charCodeAt(0) - 97 + 26;
+    return /^A[A-F]$/.test(s) ? s.charCodeAt(1) - 65 + 26 : -1;
+  }
+  function wellOf(v) { // 'A1', 'A01', 'A 1' or 'Sample 1 (A01)' becomes { row, col, name }
+    if (typeof v !== 'string') return null;
+    const m = v.trim().match(/^([A-Z]|[a-f]|A[A-F]) ?(\d{1,2})$/) ?? v.trim().match(/^(?:(.+?)\s*)\(([A-Z]|A[A-F])(\d{1,2})\)$/)?.toSpliced(1, 1);
+    if (!m) return null;
+    const row = rowIndex(m[1]), col = Number(m[2]) - 1;
+    if (row < 0 || col < 0 || col > 47) return null;
+    return { row, col, name: v.includes('(') ? v.trim().replace(/\s*\([^()]*\)$/, '') : '' };
+  }
+  const wellName = (row, col) => letters(row) + (col + 1);
+  // What a reader writes instead of a number, such as OVRFLW or >4.000. The text is kept as a remark.
+  const FLAG = /^(\W+|n\/?a|nan|n\.?d\.?|(ov|un)(er|r)\w*|over ?range|sat\w*|mask\w*|inval\w*|err\w*|excl\w*|out of.*|empty|missing|low|high|\*.*\*|[<>≤≥]\s*-?[\d.,]+.*|#\w.*|no ?(sum|read|value).*|path\?)$/i;
+  function reading(v) {
+    if (blank(v)) return null;
+    const n = number(v);
+    if (n !== null) return Number.isFinite(n) ? { value: n, flag: '' } : null;
+    const s = str(v), star = s.match(/^\*(.+)\*$/), inner = star && number(star[1]); // Gen5 marks a masked well with stars
+    if (star && inner !== null) return { value: inner, flag: s };
+    return /^-+$/.test(s) ? null : { value: null, flag: s };
+  }
+  const isFlag = (s) => FLAG.test(s);
+
+  // ---------- times ----------
+  const UNIT = { ms: 0.001, s: 1, m: 60, h: 3600 };
+  function unitOf(s) {
+    const m = str(s).match(/[[(_/ ](ms|msec|s|sec\w*|m|min\w*|h|hr|hours?|uur|std)\.?[\])]?$/i);
+    return m ? UNIT[m[1].toLowerCase() === 'ms' || /^msec/i.test(m[1]) ? 'ms' : /^s(ec|$)/i.test(m[1]) ? 's' : /^m/i.test(m[1]) ? 'm' : 'h'] : null;
+  }
+  function seconds(v, unit = 1) {
+    if (blank(v)) return null;
+    const n = number(v);
+    if (n !== null) return round(n * unit);
+    const s = str(v);
+    let m = s.match(/^(?:(\d+)[. ])?(\d+):(\d{2}):(\d{2}(?:[.,]\d+)?)$/);
+    if (m) return round(Number(m[1] ?? 0) * 86400 + m[2] * 3600 + m[3] * 60 + Number(m[4].replace(',', '.')));
+    m = s.match(/^(\d+):(\d{2}(?:[.,]\d+)?)$/);
+    if (m) return round(m[1] * 60 + Number(m[2].replace(',', '.')));
+    m = s.match(/^(?:(\d+)\s*h)?\s*(?:(\d+)\s*min)?\s*(?:([\d.,]+)\s*s)?$/);
+    return m && m[0].trim() ? round((m[1] ?? 0) * 3600 + (m[2] ?? 0) * 60 + (m[3] ? number(m[3]) : 0)) : null;
+  }
+  const p2 = (n) => String(n).padStart(2, '0');
+  const round = (n) => Math.round(n * 1e4) / 1e4;
+
+  // ---------- what a heading means ----------
+  function keyOf(v) {
+    const s = str(v);
+    if (!s) return null;
+    if (/^(avg\.?\s*|measurement\s*|kinetic\s*)?(time|zeit|tijd|elapsed)(?!r)/i.test(s) && !/date/i.test(s)) return 'time';
+    if (/^(temp|chamber temp)/i.test(s) || /^T(°|º|�|\?|\s)/.test(s)) return 'temp';
+    if (/^(cycle|zyklus|cyclus|reading|iteration|repeat)\b(?! ?time)/i.test(s)) return 'cycle';
+    if (/^(wavel|wellenl|golflengte|\[nm\]$)/i.test(s)) return 'nm';
+    if (/^(content|sample( ?(name|id))?|well id|sample type|id|monster(naam)?|naam|name|inhoud)$/i.test(s)) return 'sample';
+    if (/^(standard )?conc(entration)?s?\b(?!.*original)/i.test(s) && !/^conc\w*$/i.test(s)) return 'conc';
+    if (/^dilutions?( factor)?$/i.test(s)) return 'dilution';
+    if (/^group$/i.test(s)) return 'group';
+    if (/^plate( ?(id|name|number|nr\.?|barcode))?$|^barcode$/i.test(s)) return 'plate';
+    return null;
+  }
+  const LAYOUT = [[/^(\d+\.\s*)?(plate ?)?(layout|platemap|plate map|plaatindeling)\b|^(well id|sample|samples|monster|content)$/i, 'sample'],
+    [/^conc\/dil$|^(\d+\.\s*)?standard conc/i, 'conc'], [/^(\d+\.\s*)?dilution/i, 'dilution']];
+  const layoutField = (s) => LAYOUT.find(([re]) => re.test(str(s)))?.[1] ?? null;
+  const CALCULATED = /blank|^count$|correct|mean|average|\bavg|\bst\.?d|\bsd\b|\bcv|conc|ratio|reduced|\bmax\b|\bmin\b|slope|calc|\bfit|normali|subtract|pathlength|\blag\b|r-?sq|crosstalk|factor|purity|^\[.*\]$|result$/i;
+  const TYPES = [[/polari[sz]/i, 'fluorescence polarization'], [/time.?resolved|\bh?trf\b/i, 'time-resolved fluorescence'], [/fluor|\bfi\b|\brfu\b/i, 'fluorescence'], [/lumi|\brlu\b|\blum\b/i, 'luminescence'],
+    [/absor|extin[ck]|\babs\b|photometric|\bod_?\d{3}|\bod\b|^a\d{3}\b/i, 'absorbance'], [/alpha/i, 'alphascreen']];
+  const typeOf = (s) => TYPES.find(([re]) => re.test(str(s)))?.[1] ?? null;
+  const okNm = (n) => n >= 190 && n <= 1100;
+  function opticsOf(label) { // wavelengths that are part of a name: 'Raw Data (580/620)', 'GFP:485,528', '260:280', 'OD600'
+    const s = str(label).replace(/ \[(test|ref)\]$/i, '');
+    let m = s.match(/(?<!\d)(\d{3})(?:[/-]\d{1,2}(?:\.\d)?)?\s*[,/ ]\s*(\d{3})(?:[/-]\d{1,2}(?:\.\d)?)?(?![\d%])/);
+    if (m && okNm(+m[1]) && okNm(+m[2]) && !/ratio/i.test(s)) return { ex: +m[1], em: +m[2] };
+    m = s.match(/:\s*(\d{3,4})(?:\s*nm)?\s*\]?$/) ?? s.match(/^(\d{3,4})(\s*nm)?$/) ?? s.match(/(?<!\d)(\d{3,4})\s*nm/i) ?? s.match(/@\s*(\d{3})(?!\d)/) ?? s.match(/\((\d{3})(?:\s\d)?\)/) ?? s.match(/\[(\d{3})\]$/) ?? s.match(/^blank (\d{3})$/i)
+      ?? s.match(/\b(?:A|OD|Abs(?:orbance)?)[:_ ]?(\d{3})(?!\d)/i);
+    return m && okNm(+m[1]) ? { nm: +m[1] } : {};
+  }
+
+  // ---------- one sheet ----------
+  function scan(sheet, file) {
+    const rows = sheet.rows, at = (r, c) => rows[r]?.[c], blocks = [], warnings = [];
+    const st = { plate: '', type: null, sections: [], step: '', reads: [], temps: [], stamps: [] }; // what the lines so far have said
+    const used = (r) => (rows[r] ?? []).reduce((a, v, c) => { if (!blank(v)) a.push(c); return a; }, []);
+    const emptyRow = (r) => !rows[r] || rows[r].every(blank);
+    let ctx = []; // rows since the last block
+    let last = 0; // the first row after the last block
+
+    // ----- lines between the plates -----
+    function line(r) {
+      const cs = used(r);
+      if (!cs.length) return;
+      const a = str(at(r, cs[0])), b = cs.length > 1 ? at(r, cs[1]) : '', alone = cs.length === 1;
+      ctx.push({ r, a, b, alone, n: cs.length });
+      let m;
+      if (stamp(a)) { st.stamps.push(stamp(a)); ctx.pop(); return; }
+      if (/^plate number$/i.test(a) && !blank(b)) { st.plate = str(b); st.reads = []; st.type = null; }
+      else if ((m = a.match(/^Plate:\s*(\d+) - Wavelength:\s*(\d+)/i))) { st.plate = `Plate ${m[1]}`; st.sections = [{ nm: +m[2], type: 'absorbance' }]; }
+      else if (/^barcode:?$/i.test(a) && file.vendor === 'Kaleido' && !blank(b)) st.plate = str(b);
+      else if (file.vendor === 'Kaleido' && (m = a.match(/^Barcode:\s*(\S.*)$/i))) st.plate = m[1];
+      // Tecan: every measurement has its own list of settings
+      if (/^(mode|modus)$/i.test(a) && typeOf(b)) st.sections.push({ type: typeOf(b), r });
+      const sec = st.sections.at(-1);
+      if (sec && !blank(b)) {
+        if (/^(name|naam)$/i.test(a) && sec.r !== undefined) sec.name = str(b);
+        if (/^(measurement )?(wavelength|wellenl.nge)$/i.test(a)) sec.nm = number(b);
+        if (/^(excitation wavelength|exzitationswellenl.nge|anregungswellenl.nge)/i.test(a)) sec.ex = number(b);
+        if (/^emission(s)?[ ]?(wavelength|wellenl.nge)/i.test(a)) sec.em = number(b);
+      }
+      if ((m = a.match(/^label:\s*(.+)$/i))) st.label = m[1];
+      if ((m = a.match(/^wavelength:\s*(\d+)/i))) st.nm = +m[1];
+      if (/^(actual )?temperature:?$/i.test(a) && number(b) !== null) st.temps.push(number(b));
+      // Gen5: the procedure names the reads
+      if (/^read$/i.test(a) && !blank(b)) st.reads.push({ name: typeOf(b) && /endpoint|spectrum|kinetic|scan/i.test(str(b)) ? '' : str(b), type: typeOf(b), waves: [] });
+      else if (st.reads.length && alone) {
+        const read = st.reads.at(-1);
+        if (/(endpoint|spectrum|scan)$/i.test(a) && typeOf(a)) read.type = typeOf(a);
+        if ((m = a.match(/^wavelengths:\s*(.+)$/i))) read.waves.push(...m[1].match(/\d+/g).map(Number));
+      }
+      if (alone && typeOf(a) && !/^(raw|label|name|\d)/i.test(a) && a.length < 40) st.type = typeOf(a);
+      if (/^measurement type:?$/i.test(a)) st.type = typeOf(b) ?? st.type;
+    }
+    const stamp = (s) => s.match(/\/\s*([\d.,]+)\s*sec\s*\/\s*([\d.,]+)\s*°C/); // Magellan lists the moments above the wells
+    const SKIP = /^(\W+$|results?|layout|raw data(?!.*\d)|start time|startzeit|end ?time|endzeit|temperature|actual temp|.*temperature:|time \d+ \(|procedure|plate ?\d*$|measurement results|autoloading|date\b|foo$)/i;
+    // The name above a plate: 'Raw Data (450)', 'Results for ABS mono 1', 'OD600:600'
+    function title() {
+      for (const l of ctx) if (/^results? for\b/i.test(l.a)) return (l.a.length > 13 ? l.a.replace(/^results? for\s*/i, '') : str(l.b)) || '';
+      const own = ctx.filter((l) => l.alone && !SKIP.test(l.a) && l.a.length <= 80);
+      const near = own.at(-1);
+      if (file.vendor === 'Tecan') { // a loose line right above the table, otherwise the name in the settings
+        const end = ctx.at(-1);
+        if (end?.alone && !SKIP.test(end.a) && !/^\w+:$/.test(end.a)) return end.a;
+        return st.sections.at(-1)?.name ?? st.label ?? '';
+      }
+      if (near && ctx.filter((l) => l.r > near.r && l.n > 1 && !SKIP.test(l.a)).length > 2) return '';
+      return (near?.a ?? '').replace(/^\d+\.\s+/, '');
+    }
+    function when() { // the time of a plate that was read several times
+      for (const l of ctx.toReversed()) {
+        let m = l.a.match(/time\s+(\d+)\s*\(([\d:.,]+)\)/i);
+        if (m) return { cycle: +m[1], time: seconds(m[2]) };
+        m = l.a.match(/^iteration:?\s*(\d+)/i) ?? (/^iteration:?$/i.test(l.a) ? [0, l.b] : null);
+        if (m) return { cycle: Number(m[1]) };
+      }
+      return {};
+    }
+    const oneTemp = () => { const t = ctx.filter((l) => /^(actual )?temperature:?$/i.test(l.a)).map((l) => number(l.b)); return t.length && t.every((x) => x === t[0]) ? t[0] : null; };
+
+    // ----- a finished table -----
+    // series: [{ label, cells: [{ row, col, v, r, c, time, temp, cycle, nm, name, plate }] }]
+    function add(kind, rect, series, more = {}) {
+      const heading = more.title ?? title(), plate = more.plate ?? st.plate, base = { sheet: sheet.name, sheetIndex: file.sheets.indexOf(sheet), rect, kind, plate };
+      let found = 0;
+      series.forEach((s, k) => {
+        const filled = s.cells.filter((x) => !blank(x.v));
+        if (!filled.length) return;
+        const name = str(s.label) || heading;
+        const clock = filled.every((x) => /^\d+:\d{2}:\d{2}([.,]\d+)?$/.test(str(x.v)) || isFlag(str(x.v))); // a time as a result, such as Gen5's 'Lagtime'
+        const texts = clock ? 0 : filled.filter((x) => reading(x.v)?.value == null && !isFlag(str(x.v))).length;
+        let field = s.field ?? (s.label ? layoutField(s.label) : null) ?? (texts > 0 || !s.label ? layoutField(heading) : null);
+        if (field === 'sample' && !texts && !/^(well id|sample|content)/i.test(name) && !/layout|map/i.test(name)) field = null;
+        if (!field && texts > filled.length / 2) field = k === 0 || kind !== 'plate' ? 'sample' : ['sample', 'group', 'conc'][Math.min(k, 2)];
+        if (field) {
+          const cells = filled.filter((x) => !/^[-–?\s]+$/.test(str(x.v)));
+          if (cells.length) { blocks.push({ ...base, layout: field, label: name, cells: cells.map((x) => ({ row: x.row, col: x.col, text: str(x.v), r: x.r, c: x.c, plate: x.plate })) }); found++; }
+          return;
+        }
+        const values = [];
+        for (const x of filled) {
+          let v = reading(x.v);
+          if (clock && v && v.value === null && !isFlag(v.flag)) v = { value: seconds(x.v), flag: v.flag };
+          if (v) values.push({ row: x.row, col: x.col, ...v, r: x.r, c: x.c, time: x.time ?? null, temp: x.temp ?? null, cycle: x.cycle ?? null, nm: x.nm ?? null, name: x.name ?? '', plate: x.plate ?? '' });
+        }
+        if (!values.length) return;
+        const label = name.replace(/\s*Read#\d+$/i, '').replace(/:$/, '');
+        blocks.push({ ...base, label: clock ? `${label} (s)` : label, values, calculated: clock || (more.calculated ?? (CALCULATED.test(label) || derived(label))), ...optics(label, more) });
+        found++;
+      });
+      return found;
+    }
+    // Gen5 names every read in the procedure; a plate with another name was calculated from them.
+    const derived = (label) => file.vendor === 'Gen5' && st.reads.length > 0 && !/^(read \d|\d{3}\b|lum\b|alpha\b|e[mx] spectrum|spectrum|<)/i.test(label) && !Object.keys(opticsOf(label)).length && !st.reads.some((x) => x.name && label.startsWith(x.name));
+    function optics(label, more) {
+      const o = { type: null, nm: null, ex: null, em: null, ...opticsOf(label), ...more.optics };
+      const read = st.reads.find((x) => x.name && label.includes(`${x.name}:`)) ?? st.reads.find((x) => !x.name && o.nm && x.waves.includes(o.nm));
+      const sec = st.sections.find((x) => x.name && x.name === label) ?? st.sections.find((x) => x.name && label.startsWith(`${x.name}:`)) ?? null;
+      if (sec) { o.section = sec; o.nm ??= sec.nm ?? null; o.ex ??= sec.ex ?? null; o.em ??= sec.em ?? null; }
+      if (o.ex === null && o.nm === null && o.em === null && st.nm && okNm(st.nm)) o.nm = st.nm;
+      const only = new Set(st.reads.map((x) => x.type).filter(Boolean));
+      o.type = more.optics?.type ?? sec?.type ?? read?.type ?? typeOf(label) ?? (o.ex ? 'fluorescence' : null) ?? (only.size === 1 ? [...only][0] : null) ?? (only.size ? null : st.type);
+      return o;
+    }
+
+    // ----- A: a plate as a grid, with 1 2 3 ... above and A B C ... in front -----
+    function grid(r) {
+      const row = rows[r], runs = [];
+      for (let c = 0; c < row.length; c++) {
+        const first = number(row[c]);
+        if (first === null || first < 1 || first > 47 || first % 1) continue;
+        let n = 1;
+        while (number(row[c + n]) === first + n && first + n <= 48) n++;
+        if (n >= 2 && c > 0 && rowIndex(at(r + 1, c - 1)) >= 0 && number(row[c - 1]) === null) runs.push({ c, n, first });
+        c += n - 1;
+      }
+      if (!runs.length) return null;
+      let bottom = r;
+      for (const { c, n, first } of runs) {
+        const series = [];
+        let L = -1, k = 0, rr = r + 1;
+        for (; rr < rows.length; rr++) {
+          const next = rowIndex(at(rr, c - 1));
+          if (next > L) { L = next; k = 0; }
+          else if (blank(at(rr, c - 1)) && L >= 0 && !emptyRow(rr) && rows[rr].slice(c, c + n + 1).some((v) => !blank(v)) && !isHeader(rr, c, n)) k++;
+          else break;
+          const s = (series[k] ??= { label: '', cells: [] });
+          if (!s.label && !runs.some((x) => x.c - 1 === c + n)) s.label = str(at(rr, c + n));
+          for (let i = 0; i < n; i++) s.cells.push({ row: L, col: first - 1 + i, v: at(rr, c + i), r: rr, c: c + i });
+        }
+        bottom = Math.max(bottom, rr - 1);
+        const corner = str(at(r, c - 1)), w = when(), temp = oneTemp();
+        for (const s of series.filter(Boolean)) for (const x of s.cells) { x.time = w.time; x.cycle = w.cycle; x.temp = temp; }
+        const more = { };
+        if (file.vendor === 'SkanIt') Object.assign(more, skanit(corner));
+        else if (corner && corner !== '<>' && !/^(plate|row|rij)$/i.test(corner) && series.length === 1 && !series[0].label) more.title = layoutField(corner) || !title() ? corner : title();
+        add('plate', { r0: r, c0: c - 1, r1: rr - 1, c1: c + n - 1 + (series.some((s) => s?.label) ? 1 : 0) }, series.filter(Boolean), more);
+      }
+      return bottom;
+    }
+    const isHeader = (r, c, n) => { for (let i = 0; i < Math.min(n, 3); i++) if (number(at(r, c + i)) !== number(at(r, c)) + i) return false; return number(at(r, c)) === 1 && rowIndex(at(r + 1, c - 1)) >= 0; };
+    function skanit(corner) {
+      const loose = ctx.filter((l) => l.alone && !/^(wavelength|measurement results|variable|source step|type|formula|fit|sample group|saved)/i.test(l.a));
+      const plate = loose.at(-1)?.a;
+      if (plate && plate !== st.step) st.plate = plate;
+      const unit = /^(abs|rlu|rfu|sample|value|)$/i.test(corner);
+      return { title: /^sample$/i.test(corner) || layoutField(corner) ? corner : unit || !st.step ? st.step || corner : `${st.step} - ${corner}`,
+        plate: st.plate, calculated: !/^(absor|fluor|lumin|time)/i.test(st.step), optics: { type: typeOf(st.step) } };
+    }
+
+    // ----- a grid without letters or numbers (EnVision, Multiskan Spectrum) -----
+    const SIZES = { 12: 8, 24: 16, 48: 32, 6: 4, 8: 6, 4: 3, 3: 2 };
+    function bare(r, strict) {
+      const cs = used(r);
+      if (cs.length < 2 || !cs.every((c) => reading(at(r, c))?.value != null || isFlag(str(at(r, c))))) return null;
+      const c0 = cs[0], n = cs.at(-1) - c0 + 1;
+      let rr = r;
+      while (rr < rows.length && rr - r < 32 && !emptyRow(rr) && used(rr).every((c) => c >= c0 && c < c0 + n && (number(at(rr, c)) !== null || isFlag(str(at(rr, c)))))) rr++;
+      const height = rr - r;
+      if (strict ? SIZES[n] !== height : height < 2) return null;
+      const w = when(), cells = [];
+      for (let y = 0; y < height; y++) for (let i = 0; i < n; i++) cells.push({ row: y, col: i, v: at(r + y, c0 + i), r: r + y, c: c0 + i, ...w });
+      const sec = st.sections.at(-1);
+      add('plate', { r0: r, c0, r1: rr - 1, c1: c0 + n - 1 }, [{ label: '', cells }], strict ? { title: title() } : { title: st.envLabel ?? (sec?.nm ? String(sec.nm) : 'Photometric'), optics: sec ? { nm: sec.nm, type: sec.type } : {}, calculated: st.envCalc });
+      return rr - 1;
+    }
+    function envision(r) { // two small tables above each plate say what it is
+      const a = str(at(r, 0));
+      if (/^plate information/i.test(a)) {
+        const head = (rows[r + 1] ?? []).map(str), vals = rows[r + 2] ?? [], code = str(vals[head.indexOf('Barcode')]);
+        st.plate = `Plate ${str(vals[0])}${code ? ` (${code})` : ''}`;
+        st.envCalc = vals.some((v) => /^calc \d/i.test(str(v)));
+        st.envLabel = str(vals[head.indexOf('Label')]) || null;
+        if (st.envLabel) st.type = typeOf(st.envLabel);
+        return r + 2;
+      }
+      if (/^background information/i.test(a)) {
+        const i = (rows[r + 1] ?? []).map(str).indexOf('Label');
+        st.envLabel = str(at(r + 2, i)) || st.envLabel;
+        st.type = typeOf(st.envLabel);
+        let rr = r + 2;
+        while (!emptyRow(rr + 1) && rows[rr + 1]) rr++;
+        return rr;
+      }
+      return null;
+    }
+
+    // ----- B: the wells next to each other in a heading, with times or names below -----
+    function across(r) {
+      const row = rows[r];
+      let c0 = row.findIndex((v) => wellOf(v));
+      if (c0 < 0) return null;
+      const wells = [];
+      for (let c = c0; c < row.length; c++) { const w = wellOf(row[c]); if (w) wells.push({ c, ...w }); else if (!blank(row[c])) break; }
+      const keys = row.slice(0, c0).map((v, c) => ({ c, key: keyOf(v), text: str(v) })).filter((x) => x.text);
+      if (new Set(wells.map((w) => w.row * 48 + w.col)).size < wells.length) return null;
+      if (wells.length < 2 && !keys.some((k) => k.key && k.key !== 'sample')) return null;
+      // rows with a name in front ('Content', 'Raw Data (600)') instead of a time
+      const front = (rr) => row.slice(0, c0).map((_, c) => at(rr, c)).filter((v) => !blank(v));
+      const below = front(r + 1);
+      const c1 = wells.at(-1).c;
+      if (!emptyRow(r + 1) && rows[r + 1].some((v, c) => wellOf(v) && c < c0)) return null;
+      const listed = c0 > 0 && below.length && below.every((v) => seconds(v) === null && !/^\d/.test(str(v)));
+      if (listed || (c0 > 0 && /^well$/i.test(keys[0]?.text ?? '') && keys.length === 1)) {
+        const series = [];
+        let rr = r + 1;
+        for (; rr < rows.length && !emptyRow(rr); rr++) {
+          const label = front(rr).map(str).join(' ');
+          if (!label || !wells.some((w) => !blank(at(rr, w.c))) && !keyOf(label)) break;
+          const k = keyOf(label), field = k === 'sample' || k === 'conc' || k === 'dilution' || k === 'group' ? k : undefined;
+          series.push({ label, field, cells: wells.map((w) => ({ ...w, v: at(rr, w.c), r: rr })) });
+        }
+        return series.length && add('wells across', { r0: r, c0: 0, r1: rr - 1, c1 }, series) ? rr - 1 : null;
+      }
+      const timeKey = keys.find((k) => k.key === 'time'), tempKey = keys.find((k) => k.key === 'temp'), nmKey = keys.find((k) => k.key === 'nm'), cycleKey = keys.find((k) => k.key === 'cycle');
+      const cells = [];
+      let rr = r + 1, blanks = 0, n = 0;
+      for (; rr < rows.length; rr++) {
+        if (emptyRow(rr)) { if (++blanks > 0) break; continue; }
+        const f = front(rr);
+        if (f.length && f.every((v) => seconds(v) === null && !/\d/.test(str(v)))) break;
+        const vals = wells.filter((w) => !blank(at(rr, w.c)));
+        if (!vals.length) { if (!f.length) break; continue; }
+        n++;
+        const time = timeKey ? seconds(at(rr, timeKey.c), unitOf(timeKey.text) ?? 1) : null;
+        for (const w of vals) cells.push({ row: w.row, col: w.col, name: w.name, v: at(rr, w.c), r: rr, c: w.c, time, temp: tempKey ? number(at(rr, tempKey.c)) : null, nm: nmKey ? number(at(rr, nmKey.c)) : null, cycle: nmKey ? null : cycleKey ? number(at(rr, cycleKey.c)) : n });
+      }
+      if (!cells.length) return null;
+      if (timeKey && unitOf(timeKey.text) === null && cells.every((x) => x.time !== null) && cells.every((x) => number(at(x.r, timeKey.c)) !== null)) warnings.push({ code: 'timeUnit', where: place(r) });
+      const unknown = keys.filter((k) => !k.key && !/date/i.test(k.text));
+      if (!timeKey && !nmKey && !cycleKey && unknown.length) warnings.push({ code: 'unknownKey', where: place(r), text: unknown[0].text });
+      const own = tempKey?.text.replace(/^T\S{0,2}\s+/, '').trim(), named = own && !/^temp/i.test(own) ? own : '';
+      const more = file.vendor === 'SkanIt' ? skanit('') : {};
+      add(nmKey ? 'spectrum' : 'wells across', { r0: r, c0: 0, r1: rr - 1, c1 }, [{ label: named, cells }], more);
+      return rr - 1;
+    }
+
+    // ----- C: the wells below each other, with one or more columns of values -----
+    function down(r, split) { // split: 'Well Row' and 'Well Col' as two columns
+      const row = rows[r], start = split ? r + 1 + (rowIndex(at(r + 1, split[0])) < 0 ? 1 : 0) : r;
+      const well = (rr, c) => { if (!split) return wellOf(at(rr, c)); const y = rowIndex(at(rr, split[0])), x = number(at(rr, split[1])); return y >= 0 && x >= 1 && x <= 48 ? { row: y, col: x - 1, name: '' } : null; };
+      let firsts = split ? [split[1]] : row.map((v, c) => (wellOf(v) ? c : -1)).filter((c) => c >= 0);
+      if (!firsts.length || (split && !well(start, split[1]))) return null;
+      // the heading: rows right above, up to an empty row
+      const heads = [];
+      if (split) for (let h = r; h < start; h++) heads.push(h); else for (let h = r - 1; h >= last && !emptyRow(h) && heads.length < 8; h--) heads.unshift(h);
+      if (!heads.length && r - 1 >= last && emptyRow(r - 1)) for (let h = r - 2; h >= last && !emptyRow(h) && heads.length < 4 && used(h).length > 1; h--) heads.unshift(h);
+      const headOf = (c) => heads.map((h) => at(h, c)).filter((v) => !blank(v) && !/^[\d.,]+ ?(s|°C)$/.test(str(v)) && !keyRows.has(v));
+      const keyRows = new Set();
+      const gap = rows.findIndex((x, y) => y > start && emptyRow(y)), first6 = rows.slice(start, Math.min(start + 6, gap < 0 ? rows.length : gap));
+      if (st.stamps.length) firsts = [...new Set(first6.flatMap((x) => x.map((v, c) => (wellOf(v) ? c : -1)).filter((c) => c >= 0)))].sort((a, b) => a - b); // Magellan can leave gaps in the first row
+      firsts = firsts.filter((c, i) => i === 0 || !(heads.some((h) => ['sample', 'group'].includes(keyOf(at(h, c)))) || !first6.every((x) => blank(x[c]) || wellOf(x[c]))));
+      if (!split && firsts.length > 1 && firsts[1] === firsts[0] + 1) firsts = [firsts[0]];
+      let end = start;
+      while (end < rows.length && firsts.some((c) => well(end, c))) end++;
+      const width = Math.max(...rows.slice(start, end).map((x) => x.length));
+      const below = end < rows.length && !emptyRow(end) ? end : -1, tail = [];
+      for (let t = below; t >= 0 && t < rows.length && !emptyRow(t) && t < below + 3 && (keyOf(at(t, used(t)[0]))); t++) tail.push(t);
+      const loose = rows[below]; // numbers that belong to no well, such as a mean someone added
+      if (loose && !tail.length && used(below).filter((c) => number(loose[c]) !== null).length >= 3) warnings.push({ code: 'looseRows', where: place(below), text: str(loose[used(below)[0]]).slice(0, 30) });
+
+      let count = 0;
+      const series = [], seen = [];
+      firsts.forEach((wc, g) => {
+        const from = firsts.length === 1 ? 0 : wc + 1, to = firsts[g + 1] ?? width, cols = [];
+        for (let c = from; c < to; c++) if (c !== wc && !(split && split.includes(c))) cols.push(c);
+        const body = (c) => { const a = []; for (let rr = start; rr < end; rr++) if (well(rr, wc) && !blank(at(rr, c))) a.push(at(rr, c)); return a; };
+        // key rows: 'Time [s]', 0, 30, 60 ... or 'Cycle Nr.', 1, 2, 3
+        const keyed = {};
+        const useKey = (h) => {
+          for (const c of used(h)) {
+            const k = keyOf(at(h, c));
+            const right = cols.filter((x) => x > c && !blank(at(h, x)));
+            if (!['time', 'temp', 'cycle', 'nm'].includes(k)) { if (!/^(content|well|)$/i.test(str(at(h, c)))) break; continue; }
+            const ok = right.filter((x) => (k === 'time' ? seconds(at(h, x)) : number(at(h, x))) !== null || /^-+$/.test(str(at(h, x))));
+            if (right.length && ok.length === right.length) { keyed[k] = { h, c, unit: unitOf(at(h, c)) ?? 1, text: str(at(h, c)) }; for (const x of right) keyRows.add(at(h, x)); keyRows.add(at(h, c)); }
+            break;
+          }
+          const vals = cols.map((c) => str(at(h, c))).filter(Boolean);
+          if (!keyed.time && vals.length && vals.every((v) => /^[\d.,]+ ?s$/.test(v))) keyed.time = { h, unit: 1, text: '' };
+          if (vals.some((v) => /^[\d.,]+ ?°C$/.test(v))) keyed.temp = { h, unit: 1, text: '' };
+        };
+        for (const h of heads) useKey(h);
+        for (const h of tail) useKey(h);
+        const matrix = keyed.time || keyed.nm || keyed.cycle;
+        const info = {}, values = [];
+        for (const c of cols) {
+          const list = body(c);
+          if (!list.length) continue;
+          const names = heads.map((h) => at(h, c)).filter((v) => !blank(v) && number(v) === null && seconds(v) === null && !/°C/.test(str(v)) && !Object.values(keyed).some((k) => k.c === c && str(v) === k.text));
+          let name = str(names.at(-1));
+          const top = heads.length ? at(heads.at(-1), c) : null;
+          if (!name && !matrix && okNm(number(top))) name = str(top); // Gen5 calls a column just '450'
+          if (!name && keyed.time) name = values.at(-1)?.name ?? ''; // a name stands over the first of its time points only
+          const key = keyOf(name);
+          const nums = list.filter((v) => reading(v)?.value != null).length, flags = list.filter((v) => reading(v)?.value == null && isFlag(str(v))).length;
+          if (key === 'time' && !(matrix && nums === list.length && list.length > 1 && heads.length > 1 && keyed.time)) { (info.time ??= []).push({ c, unit: unitOf(name) ?? 1 }); continue; }
+          if (['temp', 'cycle', 'nm', 'plate'].includes(key) && list.every((v) => key === 'plate' || number(v) !== null)) { info[key] ??= c; continue; }
+          if (['sample', 'conc', 'dilution', 'group'].includes(key) || (!name && nums + flags < list.length / 2 && c < wc + 2 && !matrix)) { (info.fields ??= []).push({ c, field: key ?? 'sample', name: name || 'sample' }); continue; }
+          if (/^(replicate|row|column|col|type|well.*|\d+ well)$/i.test(name)) continue;
+          if (nums + flags >= list.length / 2) values.push({ c, name });
+          else if (matrix && c === Object.values(keyed)[0]?.c) (info.fields ??= []).push({ c, field: 'sample', name: 'sample' });
+        }
+        if (firsts.length > 1 && !values.length) return;
+        for (const f of info.fields ?? []) series.push({ label: f.name, field: f.field, cells: cellsOf(f.c) });
+        function cellsOf(c, extra) {
+          const out = [];
+          for (let rr = start; rr < end; rr++) { const w = well(rr, wc); if (w) out.push({ ...w, v: at(rr, c), r: rr, c, plate: info.plate !== undefined ? str(at(rr, info.plate)) : '', ...extra?.(rr) }); }
+          return out;
+        }
+        values.forEach((v, i) => {
+          const key = (k) => (keyed[k] ? (k === 'time' ? seconds(at(keyed[k].h, v.c), keyed[k].unit) : number(str(at(keyed[k].h, v.c)).replace(/ ?°C$/, ''))) : null);
+          const moment = st.stamps.length > 1 && st.stamps.length === values.length ? st.stamps[i] : null;
+          const timed = moment || matrix && values.length > 1 && (key('time') !== null || key('nm') !== null || key('cycle') !== null || keyed.time?.c !== undefined);
+          const time = info.time && (info.time.findLast((x) => x.c < v.c) ?? info.time[0]);
+          const repeats = {};
+          const cells = cellsOf(v.c, (rr) => {
+            const w = well(rr, wc), id = w.row * 48 + w.col;
+            repeats[id] = (repeats[id] ?? 0) + 1;
+            if (moment) return { time: number(moment[1]), temp: number(moment[2]), cycle: i + 1 };
+            return { time: time ? seconds(at(rr, time.c), time.unit) : key('time'), temp: info.temp !== undefined ? number(at(rr, info.temp)) : key('temp'), nm: info.nm !== undefined ? number(at(rr, info.nm)) : key('nm'),
+              cycle: info.cycle !== undefined ? number(at(rr, info.cycle)) : timed ? (keyed.nm ? null : key('cycle') ?? i + 1) : repeats[id] };
+          });
+          if (!timed && Object.values(repeats).every((n) => n === 1) && info.cycle === undefined) for (const x of cells) x.cycle = null;
+          const temp = keyed.temp?.text.replace(/^T\S{0,2}\s+/, '').trim(), label = v.name || (temp && !/^temp/i.test(temp) ? temp : '') || '';
+          const same = timed ? seen.find((x) => x.label === label) : null; // each time point is a column of the same measurement
+          if (same) same.cells.push(...cells); else { const s = { label: /^(value|wert|waarde)$/i.test(label) ? '' : label, cells }; series.push(s); if (timed) seen.push({ label, cells: s.cells }); }
+          count++;
+        });
+      });
+      if (!series.length) return null;
+      const bottom = tail.length ? tail.at(-1) : end - 1;
+      if (heads.length) ctx = ctx.filter((l) => l.r < heads[0]);
+      const more = file.vendor === 'SkanIt' ? skanit('') : {};
+      return add('wells down', { r0: heads[0] ?? start, c0: 0, r1: bottom, c1: width - 1 }, series, more) || count ? bottom : null;
+    }
+    const place = (r) => `${sheet.name ? `${sheet.name}, ` : ''}${r + 1}`;
+
+    // ----- the sheet from top to bottom -----
+    if (file.vendor === 'SkanIt') { st.step = str(at(4, 0)); if (/^(general|session|instrument|protocol|run log)/i.test(sheet.name)) return { blocks, warnings }; }
+    if (file.vendor === 'SoftMax Pro') return softmax();
+    for (let r = 0; r < rows.length; r++) {
+      if (emptyRow(r)) continue;
+      if (rows[r].some((v) => /^curve( name)?$/i.test(str(v)))) { while (r + 1 < rows.length && !emptyRow(r + 1)) r++; continue; } // the fit of a standard curve; its heading 'R2' looks like a well
+      const plateRow = file.vendor === 'SkanIt' && r === 0 && /^name$/i.test(str(at(0, 0)));
+      if (plateRow) st.plate = str(at(0, 1));
+      let end = file.vendor === 'EnVision' ? envision(r) : null;
+      if (end !== null) { r = end; ctx = []; continue; }
+      end = grid(r);
+      if (end === null && (file.vendor === 'EnVision' ? st.envLabel : st.sections.length && ctx.some((l) => /^iteration/i.test(l.a)))) { end = bare(r, false); if (end !== null) st.envLabel = file.vendor === 'EnVision' ? null : st.envLabel; }
+      if (end === null) end = across(r);
+      if (end === null) {
+        const h = (rows[r] ?? []).map((v) => str(v).toLowerCase()), a = h.findIndex((v) => /^(well ?)?(row|rij)$/.test(v)), b = h.findIndex((v) => /^(well ?)?(col|column|kolom)$/.test(v));
+        end = a >= 0 && b >= 0 ? down(r, [a, b]) : down(r);
+      }
+      if (end !== null) { r = end; ctx = []; last = end + 1; } else line(r);
+    }
+    if (!blocks.length) for (let r = 0; r < rows.length; r++) if (!emptyRow(r)) { // a bare 8 x 12 table of numbers
+      const end = bare(r, true);
+      if (end !== null) { warnings.push({ code: 'bare', where: place(r) }); r = end; }
+    }
+    // Tecan i-control lists the settings of all labels first and the tables after that, in the same order.
+    if (st.sections.length && file.vendor === 'Tecan') {
+      const all = blocks.filter((b) => b.values);
+      if (all.length > 1 && all.length === st.sections.length && st.sections.every((s) => s.r < all[0].rect.r0) && all.every((b) => b.section === all[0].section))
+        all.forEach((b, i) => { const s = st.sections[i]; Object.assign(b, { section: s, label: s.name ?? b.label, type: s.type, nm: s.nm ?? null, ex: s.ex ?? null, em: s.em ?? null }); });
+      const open = all.filter((b) => !b.section), free = st.sections.filter((s) => !blocks.some((b) => b.section === s));
+      if (open.length === free.length) open.forEach((b, i) => { b.type = free[i].type; b.nm ??= free[i].nm ?? null; b.ex ??= free[i].ex ?? null; b.em ??= free[i].em ?? null; });
+    }
+    return { blocks, warnings };
+
+    // ----- SoftMax Pro: grids without letters, one per time or wavelength -----
+    function softmax() {
+      for (let r = 0; r < rows.length; r++) {
+        const f = (rows[r] ?? []).map(str);
+        if (/^group:$/i.test(f[0] ?? '')) { r = group(r, f[1]); continue; }
+        if (f[0] !== 'Plate:') continue;
+        const plate = f[1], light = /^(fluor|time)/i.test(f[5]), shift = /^fluor/i.test(f[5]) ? 1 : 0;
+        const waves = (f[15 + shift] ?? '').split(' ').filter(Boolean).map(Number), ex = light ? (f[19 + shift] ?? '').split(' ').filter(Boolean).map(Number) : [];
+        const spectrum = /^spectrum/i.test(f[4]), type = typeOf(f[5]) ?? f[5].toLowerCase(), wellScan = /scan/i.test(f[4]);
+        let end = r + 1;
+        while (end < rows.length && !/^~end/i.test(str(at(end, 0)))) end++;
+        const head = r + 1, row = rows[head] ?? [], names = `${f[4]} ${f[5]}`;
+        if (wellScan) { warnings.push({ code: 'wellScan', where: place(r) }); r = end; continue; }
+        const optic = (i) => (light ? { type, ex: ex[i] ?? null, em: waves[i] ?? null } : { type, nm: waves[i] && okNm(waves[i]) ? waves[i] : null });
+        const label = (i) => (light ? [ex[i], waves[i]].filter(Boolean).join('/') : waves[i] ? String(waves[i]) : '') || (spectrum ? names : f[5]);
+        // sets of columns next to each other, one per wavelength
+        const sets = [];
+        for (let c = 1; c < row.length; c++) {
+          const w = wellOf(row[c]), one = number(row[c]) === 1 && number(row[c + 1]) === 2;
+          if (!w && !one) continue;
+          let n = 1;
+          while (w ? wellOf(row[c + n]) : number(row[c + n]) === n + 1) n++;
+          sets.push({ c, n, wells: w ? row.slice(c, c + n).map(wellOf) : null, cells: [] });
+          c += n - 1;
+        }
+        let rr = head + 1, y = -1, time = null, temp = null, frame = 0, key = null, any = false;
+        const parts = sets.length === 1 && sets[0].wells && !spectrum && waves.length > 1 ? waves.map(() => []) : null; // the wavelengths below each other
+        let wave = 0;
+        for (; rr < end; rr++) {
+          const now = rows[rr] ?? [], lineEmpty = now.length <= 1 && blank(now[0]);
+          if (parts && wellOf(now[sets[0].c])) break;
+          if (lineEmpty) { if (y >= 0) wave++; y = -1; if (parts) continue; if (str(at(rr + 1, 0)) === '' && any) break; continue; }
+          if (!blank(now[0]) || y < 0) { if (y < 0 || !blank(now[0])) { frame++; y = 0; if (!blank(now[0])) key = now[0]; const t = number(now[1]); if (t !== null || !blank(now[0])) temp = t || null; } } else y++;
+          time = spectrum ? null : seconds(key);
+          for (const s of sets) for (let i = 0; i < s.n; i++) {
+            const v = now[s.c + i], w = s.wells ? s.wells[i] : { row: y, col: i };
+            if (blank(v)) continue;
+            any = true;
+            (parts ? parts[wave] ?? [] : s.cells).push({ row: w.row, col: w.col, v, r: rr, c: s.c + i, time, temp, nm: spectrum ? number(key) : null, cycle: /^kinetic/i.test(f[4]) ? frame : null });
+          }
+        }
+        if (parts) sets.splice(0, 1, ...parts.map((cells) => ({ c: sets[0].c, n: sets[0].n, cells })));
+        if (parts) for (const s of sets) { const times = [...new Set(s.cells.map((x) => x.cycle))]; for (const x of s.cells) if (x.cycle !== null) x.cycle = times.indexOf(x.cycle) + 1; }
+        sets.forEach((s, i) => add(spectrum ? 'spectrum' : 'plate', { r0: head, c0: 0, r1: rr - 1, c1: Math.max(...sets.map((x) => x.c + x.n)) - 1 }, [{ label: label(i), cells: s.cells }], { plate, optics: optic(i), calculated: /^reduced$/i.test(f[6 + shift]) }));
+        // the reduced values below: one table, calculated by SoftMax itself
+        let h = rr;
+        while (h < end && emptyRow(h)) h++;
+        if (h < end) {
+          const top = rows[h], c = top.findIndex((v) => number(v) === 1 || wellOf(v)), cells = [];
+          if (c >= 0) {
+            let n = 1;
+            const wells = wellOf(top[c]) ? true : null;
+            while (wells ? wellOf(top[c + n]) : number(top[c + n]) === n + 1) n++;
+            let q = h + 1;
+            for (; q < end && rows[q].length > 1; q++) for (let i = 0; i < n; i++) { const w = wells ? wellOf(top[c + i]) : { row: q - h - 1, col: i }; cells.push({ row: w.row, col: w.col, v: at(q, c + i), r: q, c: c + i }); }
+            add('plate', { r0: h, c0: c, r1: q - 1, c1: c + n - 1 }, [{ label: 'Reduced', cells }], { plate, calculated: true, optics: { type, nm: null } });
+          }
+        }
+        r = end;
+      }
+      return { blocks, warnings };
+    }
+    function group(r, name) { // the names of the samples stand in the group tables
+      const head = (rows[r + 1] ?? []).map(str), s = head.indexOf('Sample'), w = head.findIndex((x) => /^wells?$/i.test(x)), cells = [];
+      let rr = r + 2, sample = '';
+      const plateCol = head.findIndex((x) => /^plate/i.test(x));
+      for (; rr < rows.length && !/^~end/i.test(str(at(rr, 0))); rr++) {
+        if (s < 0 || w < 0 || !wellOf(at(rr, w))) continue;
+        if (!blank(at(rr, s))) sample = str(at(rr, s));
+        if (sample) cells.push({ ...wellOf(at(rr, w)), v: sample, r: rr, c: w, plate: plateCol >= 0 ? str(at(rr, plateCol)) : '' });
+      }
+      if (cells.length) add('wells down', { r0: r + 1, c0: 0, r1: rr - 1, c1: head.length - 1 }, [{ label: name, field: 'sample', cells }], { plate: '' });
+      return rr;
+    }
+  }
+
+  // ---------- which program made it ----------
+  function vendorOf(sheets) {
+    const top = sheets.map((s) => s.rows.slice(0, 60).map((r) => r.filter((v) => !blank(v)).slice(0, 3).join(' | ')).join('\n')).join('\n');
+    if (/^##BLOCKS=/m.test(top)) return 'SoftMax Pro';
+    if (/^Reader Type:/m.test(top) || /^Experiment File Path:/m.test(top)) return 'Gen5';
+    if (/i-control|SparkControl/i.test(top)) return 'Tecan';
+    if (sheets.some((s) => /^magellan/i.test(s.name)) || /\\Magellan/i.test(top)) return 'Magellan';
+    if (/^Plate information/m.test(top) && /Barcode|Measured height/.test(sheets[0].rows.slice(0, 6).flat().join())) return 'EnVision';
+    if (/kaleido|ensight/i.test(sheets[0].rows.slice(0, 80).flat().join(' ')) || /^Results for\s+\S.*\n+Barcode/mi.test(top)) return 'Kaleido';
+    if (/\.skax\b/i.test(top) || (/^Measurement results$/m.test(top) && sheets.some((s) => /^(general|session|layout def|instrument) /i.test(s.name)))) return 'SkanIt';
+    if (/^Results of Photometric/m.test(top) || /multiskan sky/i.test(sheets.map((s) => s.rows.slice(0, 8).flat().join(' ')).join(' '))) return 'Multiskan';
+    if (/\bBMG\b|^MARS Version|SPECTROstar|CLARIOstar|PHERAstar|^Test ?name:/im.test(top)) return 'BMG';
+    if (/^WELL RESULTS/m.test(top) || /^Plate \| Repeat \| Well/m.test(top)) return 'PerkinElmer';
+    return '';
+  }
+  const VENDOR = { Gen5: 'BioTek / Agilent Gen5', Tecan: 'Tecan', Magellan: 'Tecan Magellan', EnVision: 'PerkinElmer EnVision', Kaleido: 'Revvity Kaleido', SkanIt: 'Thermo SkanIt', Multiskan: 'Thermo Multiskan', BMG: 'BMG Labtech', PerkinElmer: 'PerkinElmer', 'SoftMax Pro': 'Molecular Devices SoftMax Pro' };
+  function about(file) { // the device and the date, as they are written in the file
+    const out = { program: VENDOR[file.vendor] ?? '', device: '', date: '' }, cells = [];
+    for (const s of file.sheets) for (const row of s.rows.slice(0, 60)) { const f = row.map(str).filter(Boolean).slice(0, 3); if (f.length) cells.push(f); }
+    let day = '', hour = '';
+    for (const [a, b = ''] of cells) {
+      let m;
+      if (!out.device && /^(reader type:?|instrument:?|instrument model)$/i.test(a) && !/^n\/a$/i.test(b)) out.device = b;
+      if (!out.device && (m = a.match(/^(?:device|ger.t|apparaat):\s*(.+)$/i))) out.device = `Tecan ${m[1]}`;
+      if (!out.device && /^name$/i.test(a) && /varioskan|multiskan|luminoskan|fluoroskan/i.test(b)) out.device = b;
+      if (!day && /^(date|datum):?$/i.test(a)) day = b;
+      if (!hour && /^(time|zeit|tijd):?$/i.test(a) && /^\d{1,2}[:.]\d{2}/.test(b)) hour = b;
+      if (!day && /^(measurement (start )?date|measurement started:?|execution time|assay started:)$/i.test(a)) day = b;
+    }
+    const text = cells.slice(0, 30).map((f) => f.join(' ')).join('\n');
+    out.device ||= text.match(/\b(CLARIOstar|PHERAstar|SPECTROstar|FLUOstar|POLARstar|LUMIstar)\b/i)?.[0] ?? '';
+    out.device ||= out.program;
+    if (!day) { const m = text.match(/Date:\s*([\d/.-]{6,10})/); if (m) { day = m[1]; hour = text.match(/Time:\s*([\d:]{4,8}(?: [AP]M)?)/)?.[1] ?? ''; } }
+    if (!day && file.vendor === 'SkanIt') day = str(file.sheets[0].rows[2]?.[0]);
+    hour = hour.replace(/^(\d+)(?=:)/, (h) => p2(h % 24)); // Excel can keep a time of day as more than one day
+    out.date = [day.replace(/ 00:00:00$/, ''), hour].filter(Boolean).join(' ');
+    return out;
+  }
+
+  // ---------- one file ----------
+  function parse(sheets, name = '') {
+    const file = { name, sheets, vendor: vendorOf(sheets), blocks: [], warnings: [] };
+    for (const s of sheets) { const { blocks, warnings } = scan(s, file); file.blocks.push(...blocks); file.warnings.push(...warnings); }
+    file.about = about(file);
+    const values = file.blocks.filter((b) => b.values);
+    merge(values);
+    // The same numbers twice, such as BMG's sheets 'Microplate' and 'Table': keep the one that knows most.
+    const print = new Map();
+    for (const b of values.filter((x) => x.values.length)) {
+      const id = b.values.map((v) => `${v.row},${v.col},${v.value ?? v.flag}`).sort().join(';'), other = print.get(id), rich = (x) => x.values.filter((v) => v.time !== null).length * 4 + (x.nm || x.ex ? 2 : 0) + (x.calculated ? 0 : 1);
+      const light = (x) => [x.nm, x.ex, x.em].map((n) => n ?? '').join('/');
+      // Two wavelengths, or two results such as R-squared, can happen to give the same numbers.
+      const same = other && (light(b) === light(other) || light(b) === '//' || light(other) === '//') && (b.label === other.label || !b.label || !other.label || b.kind !== other.kind || b.calculated !== other.calculated);
+      if (!other) print.set(id, b);
+      else if (same && (other.plate === b.plate || !b.plate || !other.plate)) { const [keep, drop] = rich(b) > rich(other) ? [b, other] : [other, b]; drop.copyOf = keep; print.set(id, keep); }
+    }
+    file.values = values.filter((b) => b.values.length);
+    for (const b of file.values) b.include = !b.copyOf;
+    file.layouts = file.blocks.filter((b) => b.layout);
+    const odd = file.values.flatMap((b) => b.values).map((v) => file.sheets.length && v), comma = [];
+    for (const b of file.values) for (const v of b.values) { const raw = file.sheets[b.sheetIndex].rows[v.r][v.c]; if (typeof raw === 'string' && raw.includes(',')) comma.push(raw); if (comma.length > 400) break; }
+    if (odd.length && comma.length > 3 && comma.every((s) => /^-?[1-9]\d{0,2},\d{3}$/.test(s))) file.warnings.push({ code: 'thousands', text: comma[0], where: '' });
+    for (const b of file.values) {
+      const rows = sheets[b.sheetIndex].rows, raw = b.values.map((v) => rows[v.r][v.c]), text = raw.filter((x) => typeof x === 'string' && /^-?0\.\d{3}$/.test(x.trim()));
+      // Excel with a Dutch or German setting reads '1.060' as 1060, while '0.809' stays text.
+      const big = raw.filter((x) => typeof x === 'number' && Number.isInteger(x) && Math.abs(x) >= 1000).length;
+      if (text.length > 2 && big && raw.every((x) => blank(x) || typeof x === 'string' && (/^-?0\.\d{3}$/.test(x.trim()) || number(x) === null) || typeof x === 'number' && Number.isInteger(x) && (x === 0 || Math.abs(x) >= 1000))) { b.thousand = big; b.repair = false; file.warnings.push({ code: 'thousandfold', where: b.sheet, text: b.label, count: big }); }
+      const times = b.values.map((v) => v.time).filter((t) => t !== null);
+      if (times.length && times.reduce((a, t) => Math.min(a, t), Infinity) >= 86400) file.warnings.push({ code: 'lateStart', where: b.sheet, text: b.label });
+    }
+    return file;
+  }
+  const readingOf = (b, v) => (b.repair && Number.isInteger(v.value) && Math.abs(v.value) >= 1000 ? Math.round(v.value) / 1000 : v.value);
+  // A plate that was read several times comes as one grid per moment: put those together as one measurement.
+  function merge(values) {
+    const first = new Map();
+    for (const b of values) {
+      const cycled = b.kind === 'plate' && b.values.length && b.values.every((v) => v.cycle !== null);
+      if (!cycled) continue;
+      const id = [b.sheet, b.plate, b.label, b.kind].join('|'), one = first.get(id);
+      if (!one) { first.set(id, b); b.parts = [b.rect]; continue; }
+      const cycles = new Set(one.values.map((v) => v.cycle));
+      if (cycles.has(b.values[0].cycle)) { first.set(id, b); b.parts = [b.rect]; continue; }
+      one.values = one.values.concat(b.values);
+      one.parts.push(b.rect);
+      b.values = [];
+    }
+  }
+
+  // ---------- the tidy table ----------
+  const FIELDS = ['sample', 'group', 'conc', 'dilution'];
+  function layoutMap(layouts) { // plate name -> well -> { sample, conc, ... }; '' holds for every plate
+    const map = new Map();
+    for (const l of layouts) for (const x of l.cells) {
+      const plate = x.plate || l.plate || '', id = x.row * 48 + x.col;
+      if (!map.has(plate)) map.set(plate, new Map());
+      const wells = map.get(plate);
+      if (!wells.has(id)) wells.set(id, {});
+      wells.get(id)[l.layout] ??= x.text;
+    }
+    return map;
+  }
+  // files: the results of parse(); own: layouts the person added, which win over the file's.
+  // words: translations of 'raw', 'absorbance' and so on.
+  function tidy(files, own = [], words = {}) {
+    const mine = layoutMap(own), out = [], say = (w) => words[w] ?? w;
+    for (const f of files) {
+      const map = layoutMap(f.layouts), only = map.size === 1 ? [...map.values()][0] : null;
+      for (const b of f.values) {
+        if (!b.include) continue;
+        for (const v of b.values) {
+          const id = v.row * 48 + v.col, plate = v.plate || b.plate;
+          const info = { ...((map.get(plate) ?? only ?? map.get(''))?.get(id) ?? map.get('')?.get(id)), ...(v.name ? { sample: v.name } : {}), ...mine.get('')?.get(id), ...(plate ? mine.get(plate)?.get(id) : null) };
+          out.push({ file: f.name, device: f.about.device, date: f.about.date, plate, well: wellName(v.row, v.col), row: letters(v.row), column: v.col + 1,
+            sample: info.sample ?? '', group: info.group ?? '', conc: info.conc ?? '', dilution: info.dilution ?? '',
+            measurement: b.label || (b.type ? say(b.type) : say('unnamed')), kind: say(b.calculated ? 'calculated' : 'raw'), type: b.type ? say(b.type) : '', nm: v.nm ?? b.nm, ex: b.ex, em: b.em,
+            cycle: v.cycle, time: v.time, temp: v.temp, value: readingOf(b, v), remark: readingOf(b, v) === v.value ? v.flag : `${say('was')} ${v.value}`, src: { f, b, v } });
+        }
+      }
+    }
+    return out;
+  }
+  const COLUMNS = ['plate', 'well', ...FIELDS, 'measurement', 'value', 'remark', 'cycle', 'time', 'temp', 'nm', 'ex', 'em', 'kind', 'type', 'row', 'column', 'file', 'device', 'date'];
+  // Leaves out columns that are empty everywhere, and the file name when there is one file.
+  function columnsOf(rows) {
+    const full = COLUMNS.filter((c) => ['well', 'value', 'measurement'].includes(c) || rows.some((r) => r[c] !== '' && r[c] !== null && r[c] !== undefined));
+    return new Set(rows.map((r) => r.file)).size > 1 ? full : full.filter((c) => c !== 'file');
+  }
+  const cellNumber = (s) => { const n = typeof s === 'string' && /^\s*-?[\d.,]+(e[+-]?\d+)?\s*$/i.test(s) ? Kit.number(s) : null; return n ?? s; };
+  // shape: 'long' (one value per row), 'measurements' or 'wells' (those next to each other). heads: names per column.
+  function table(rows, shape, heads) {
+    const cols = columnsOf(rows);
+    if (shape === 'long') return Object.assign([cols.map((c) => heads[c]), ...rows.map((r) => cols.map((c) => (c === 'conc' || c === 'dilution' ? cellNumber(r[c]) : r[c] ?? '')))], { clash: 0, from: (i) => rows[i - 1] ?? null });
+    const across = shape === 'wells' ? (r) => r.well : (r) => name(r);
+    const twice = new Map(); // two measurements with the same name but another wavelength keep apart
+    const name = (r) => { const many = twice.get(r.measurement); return many && many.size > 1 && r.ex ? `${r.measurement} (${r.ex}/${r.em})` : many && many.size > 1 && r.src.b.nm ? `${r.measurement} (${r.src.b.nm})` : r.measurement; };
+    for (const r of rows) { if (!twice.has(r.measurement)) twice.set(r.measurement, new Set()); twice.get(r.measurement).add(`${r.ex}/${r.em}/${r.src.b.nm}`); }
+    // Every measurement of one cycle has its own time; the cycle keeps them in one row and the first time is shown.
+    const spectral = rows.some((r) => r.src.b.kind === 'spectrum');
+    const ids = (shape === 'wells' ? ['plate', 'measurement', 'nm', 'ex', 'em', 'cycle', 'time', 'temp', 'file', 'date'] : ['plate', 'well', ...FIELDS, ...(spectral ? ['nm'] : []), 'cycle', 'time', 'temp', 'file', 'date']).filter((c) => cols.includes(c));
+    const keys = ids.filter((c) => !(['time', 'temp'].includes(c) && rows.every((r) => r.cycle !== null || r.time === null)));
+    const lines = new Map(), names = new Map();
+    let clash = 0;
+    for (const r of rows) {
+      const col = across(r), id = JSON.stringify([...keys.map((k) => (k === 'nm' && !r.src.b.values[0].nm && shape !== 'wells' ? null : r[k])), r.src.f.name]);
+      if (!names.has(col)) names.set(col, r);
+      let l = lines.get(id), n = 1;
+      while (l?.cells.has(col)) { n++; l = lines.get(`${id}#${n}`); }
+      if (n > 1) clash++;
+      if (!l) lines.set(n > 1 ? `${id}#${n}` : id, (l = { first: r, cells: new Map() }));
+      l.cells.set(col, r);
+    }
+    let list = [...names.keys()];
+    if (shape === 'wells') list.sort((a, b) => { const [x, y] = [names.get(a), names.get(b)]; return x.row.length - y.row.length || (x.row < y.row ? -1 : x.row > y.row ? 1 : x.column - y.column); });
+    const result = [[...ids.map((c) => heads[c]), ...list], ...[...lines.values()].map((l) => [...ids.map((c) => (c === 'conc' || c === 'dilution' ? cellNumber(l.first[c]) : l.first[c] ?? '')), ...list.map((c) => { const r = l.cells.get(c); return r ? r.value ?? r.remark : ''; })])];
+    const made = [...lines.values()];
+    result.clash = clash;
+    result.from = (i, c) => (made[i - 1] ? made[i - 1].cells.get(list[c - ids.length]) ?? made[i - 1].first : null); // the reading behind a cell
+    return result;
+  }
+  // Pasted text with names: a grid with letters and numbers, a list of well and name, or a bare 8 x 12 table.
+  function layoutFrom(text) {
+    const sheet = Read.text(text)[0], rows = sheet.rows.filter((r) => r.some((v) => !blank(v))), cells = [];
+    const put = (row, col, v, r) => { if (!blank(v) && row >= 0 && row < 32 && col < 48) cells.push({ row, col, text: str(v), r, c: 0, plate: '' }); };
+    const letterRows = rows.filter((r) => rowIndex(r[0]) >= 0 && !wellOf(r[0])), wells = rows.map((r) => wellOf(r[0])).filter(Boolean), full = (r) => r.filter((v) => !blank(v)).map(str);
+    // Sample names such as S1 look like wells. In a list every well occurs once, in rows A to P, and the columns after it hold no wells or repeats.
+    const names = !/well/i.test(str(rows[0]?.[0])) && (new Set(wells.map((w) => w.row * 48 + w.col)).size < wells.length || wells.some((w) => w.row > 15 && rows.length <= 384)
+      || rows.some((r) => wellOf(r[0]) && (full(r).length > 4 || full(r).slice(1).includes(str(r[0])) || r.slice(2).some((v) => wellOf(v)))));
+    if (!names && wells.length >= rows.length / 2) rows.forEach((r, i) => { const w = wellOf(r[0]); if (w) put(w.row, w.col, r[1], i); });
+    else if (letterRows.length >= 1 && rows.every((r, i) => letterRows.includes(r) || (i === 0 && (blank(r[0]) || number(r[1]) === 1)))) letterRows.forEach((r, i) => r.slice(1).forEach((v, c) => put(rowIndex(r[0]), c, v, i)));
+    else { const body = number(rows[0]?.[0]) === 1 && number(rows[0]?.[1]) === 2 && rows.length > 1 ? rows.slice(1) : rows; body.forEach((r, y) => r.forEach((v, c) => put(y, c, v, y))); }
+    return cells.length ? { layout: 'sample', plate: '', cells } : null;
+  }
+  return { readingOf, parse, tidy, table, columnsOf, layoutFrom, wellOf, wellName, seconds, COLUMNS };
+})();
+globalThis.Plate = Plate;
+</script>
+<script>
+'use strict';
+// Invented data for the example button: two exports in the layout of two brands. Never put real data here: it ends up in a public repository.
+globalThis.Example = (() => {
+  const noise = (i) => ((i * 7919) % 97) / 97 - 0.5; // the same on every computer
+  const L = 'ABCDEFGH', f3 = (x) => x.toFixed(3);
+  // An ELISA as Gen5 writes it: a layout, a plate at 450 nm and the concentrations it calculated.
+  function elisa() {
+    const conc = [500, 250, 125, 62.5, 31.25, 15.63, 7.81];
+    const id = (r, c) => (c < 2 ? (r < 7 ? `STD${r + 1}` : 'BLK') : `SPL${(c - 2 >> 1) * 8 + r + 1}`);
+    const level = (r, c) => (c < 2 ? conc[r] ?? 0 : [310, 44, 128, 9, 205, 71, 18, 390, 52, 160, 27, 240, 96, 12, 330, 63, 145, 35, 280, 84, 21, 110, 190, 56, 400, 15, 73, 225, 40, 135, 260, 30, 99, 175, 60, 345, 24, 118, 210, 48][(c - 2 >> 1) * 8 + r]);
+    const od = (r, c) => 0.052 + 3.1 * level(r, c) / (level(r, c) + 180) * (1 + noise(r * 12 + c) * 0.06);
+    const back = (x) => 180 * (x - 0.052) / (3.1 - (x - 0.052));
+    const lines = ['', 'Software Version\t3.11.19', '', '', 'Experiment File Path:\tC:\\Oefening\\ELISA voorbeeld.xpt', 'Protocol File Path:\tC:\\Oefening\\ELISA 450.prt', '', '', 'Plate Number\tPlate 1', 'Date\t14-9-2026', 'Time\t10:42:05', 'Reader Type:\tEpoch 2', 'Reader Serial Number:\t0000000', 'Reading Type\tReader', '',
+      'Procedure Details', '', 'Plate Type\t96 WELL PLATE (Use plate lid)', 'Eject plate on completion', 'Read\tOD', '\tAbsorbance Endpoint', '\tFull Plate', '\tWavelengths:  450', '\tRead Speed: Normal,  Delay: 100 msec', '', 'Layout', `\t${Array.from({ length: 12 }, (_, c) => c + 1).join('\t')}`];
+    const cols = [...Array(12).keys()];
+    for (let r = 0; r < 8; r++) lines.push(`${L[r]}\t${cols.map((c) => id(r, c)).join('\t')}\tWell ID`, `\t${cols.map((c) => (c < 2 && r < 7 ? conc[r] : '')).join('\t')}\tConc/Dil`);
+    lines.push('', 'Actual Temperature:\t23.4', '', 'Results', `\t${cols.map((c) => c + 1).join('\t')}`);
+    for (let r = 0; r < 8; r++) lines.push(`${L[r]}\t${cols.map((c) => (r === 6 && c === 5 ? 'OVRFLW' : f3(od(r, c)))).join('\t')}\tOD:450`, `\t${cols.map((c) => (r === 6 && c === 5 ? '?????' : c < 2 && r === 7 ? '<0.000' : f3(back(od(r, c))))).join('\t')}\t[Concentration]`);
+    return lines.join('\r\n') + '\r\n';
+  }
+  // Growth curves as Tecan i-control writes them in German or Dutch Windows: one row per well, the times next to each other, decimal commas.
+  function growth() {
+    const n = 25, times = Array.from({ length: n }, (_, i) => i * 1200), nl = (x, d) => x.toFixed(d).replace('.', ','), wide = (...a) => a.concat(Array(Math.max(0, n + 1 - a.length)).fill('')).join(';');
+    const lines = [wide('Application: Tecan i-control', '', '', '', 'Tecan i-control , 2.0.10.0'), wide('Device: infinite 200Pro', '', '', '', 'Serial number: 0000000000'), wide(), wide('Date:', '15-9-2026'), wide('Time:', '09:15:31'), wide(), wide('Plate', '', '', '', 'Greiner 96 Flat Transparent'), wide(), wide('Label: OD600'), wide('Kinetic Cycles', '', '', '', n), wide('Interval Time', '', '', '', '00:20:00'), wide('Mode', '', '', '', 'Absorbance'), wide('Wavelength', '', '', '', 600, 'nm'), wide('Number of Flashes', '', '', '', 25), wide(), wide('Start Time:', '15-9-2026 09:16:02'), wide(),
+      ['Cycle Nr.', ...times.map((_, i) => i + 1)].join(';'), ['Time [s]', ...times].join(';'), ['Temp. [°C]', ...times.map((_, i) => nl(37 + noise(i + 3) * 0.3, 1))].join(';')];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) {
+      const top = [1.12, 0.94, 0.61, 0][r] * (1 + noise(c * 5 + r) * 0.08), half = 11000 + r * 3200 + c * 150;
+      lines.push([`${L[r]}${c + 1}`, ...times.map((s, i) => nl(0.085 + top / (1 + Math.exp((half - s) / 2300)) + noise(i * 13 + r * 6 + c) * 0.004, 4))].join(';'));
+    }
+    lines.push(wide(), wide('End Time:', '15-9-2026 17:16:40'));
+    return lines.join('\r\n') + '\r\n';
+  }
+  return { files: [{ name: 'elisa-gen5.txt', text: elisa() }, { name: 'groeicurve-tecan.csv', text: growth() }] };
+})();
+</script>
+<script>
+'use strict';
+globalThis.TEXT = {
+  nl: {
+    app: 'Plaatlezer', choose: 'Open exports', startTitle: 'Van export naar één nette tabel',
+    startText: 'Sleep de exports van je platereader in dit venster. Plaatlezer zoekt de platen op, markeert ze in het bestand en zet elke waarde op een eigen rij, met well, monster, golflengte en tijd.',
+    example: 'Open het voorbeeld', privacy: 'Je bestanden blijven op je eigen computer.', before: 'De export', after: 'De tabel',
+    startFormats: 'Leest .xlsx, .csv en .txt van Gen5 (BioTek/Agilent), i-control, SparkControl en Magellan (Tecan), MARS en SMART Control (BMG), SoftMax Pro (Molecular Devices), SkanIt en Multiskan (Thermo), EnVision, Victor en Kaleido (PerkinElmer/Revvity). Andere exports werken vaak ook, zolang de wells erin staan.',
+    found: 'Gevonden', original: 'In het bestand', tidy: 'De tabel', sheet: 'Werkblad', sheetOf: '{name}, blad {i}', remove: 'Verwijder {name}', files: 'Bestanden',
+    measureName: 'Naam van de meting', include: 'Meenemen', show: 'Toon in het bestand',
+    wells: '{n} wells', wellsTimes: '{n} wells, {m} tijdstippen', wellsWaves: '{n} wells, {m} golflengtes', raw: 'gemeten', calculated: 'berekend door de software', copyOf: 'Dezelfde waarden staan al in een ander blok.', unnamed: 'meting',
+    layoutFound: 'Uit het bestand: {what} van {n} wells', layoutOwn: 'Zelf toegevoegd: {what} van {n} wells', f_sample: 'monsternaam', f_group: 'groep', f_conc: 'concentratie', f_dilution: 'verdunning',
+    addNames: 'Plaatindeling toevoegen', layoutTitle: 'Plaatindeling toevoegen', layoutHelp: 'Kopieer in Excel het raster met namen (met of zonder de letters en cijfers erlangs), of twee kolommen met well en naam. Plak het hier.', layoutWhat: 'Dit zijn', layoutPlate: 'Voor', layoutAll: 'alle platen', layoutText: 'Plaatindeling', add: 'Toevoegen', cancel: 'Annuleren', layoutBad: 'Hier staan geen wells of namen in.', layoutRead: '{n} wells gelezen, van {a} tot {b}.',
+    shape: 'Vorm', shape_long: 'Eén waarde per rij', shape_measurements: 'Metingen naast elkaar', shape_wells: 'Wells naast elkaar',
+    decimal: 'Getallen', decimal_nl: '1,5 (Nederlandse Excel)', decimal_en: '1.5 (R, Python, GraphPad)', save: 'Opslaan als CSV', copy: 'Kopiëren', copied: 'Gekopieerd: {rows} rijen. Plak ze in Excel.', copyFail: 'Kopiëren lukte niet. Gebruik Opslaan als CSV.',
+    size: '{rows} rijen, {cols} kolommen', pick: 'Klik op een waarde om te zien waar die vandaan komt.', picked: '{well}, {name}: {value}. Staat in cel {cell} van {file}.', pickedSheet: '{well}, {name}: {value}. Staat in cel {cell} van blad {sheet} in {file}.', nothing: 'geen getal ({flag})',
+    clash: 'Sommige wells hebben twee waarden met dezelfde naam. Die staan onder elkaar; geef de metingen een eigen naam om ze te scheiden.', empty: 'Zet links een meting aan.',
+    noWells: 'In {name} staan geen wells. Exporteer de plaat met rijen A tot H en kolommen 1 tot 12, of als lijst met een kolom Well.', opened: '{name} is geopend.',
+    e_broken: '{name} is beschadigd of niet volledig opgeslagen. Exporteer het opnieuw.', e_notExcel: '{name} is geen Excel-bestand met werkbladen.', e_emptyFile: '{name} is leeg.', e_oldExcel: '{name} is een oud .xls-bestand of een experimentbestand van de reader. Open het in Excel en sla het op als .xlsx, of exporteer het opnieuw.', e_xml: '{name} is XML. Kies in de software van de reader voor tekst, CSV of Excel.', e_binary: '{name} is geen tekst- of Excel-bestand. Maak in de software van de reader eerst een export.', e_other: '{name} kon niet worden gelezen.',
+    w_timeUnit: 'De tijden vanaf rij {where} hebben geen eenheid. Ze zijn als seconden gelezen.', w_unknownKey: 'Kolom “{text}” op rij {where} is niet herkend en staat niet in de tabel.', w_looseRows: 'Rij {where} (“{text}”) hoort bij geen enkele well en is overgeslagen.', w_bare: 'De plaat op rij {where} heeft geen letters en cijfers. De eerste waarde is als A1 gelezen.', w_wellScan: 'De meting op rij {where} is een scan binnen de wells. Die is overgeslagen.',
+    w_thousands: 'Alle getallen met een komma lijken op “{text}”. Ze zijn gelezen met een decimale komma. Klopt dat niet, exporteer dan zonder scheidingsteken voor duizendtallen.',
+    w_thousandfold: '“{text}”: {count} waarden zijn waarschijnlijk 1000 keer te groot. Excel met Nederlandse instellingen leest 1.060 als 1060, maar laat 0.809 staan.', w_lateStart: 'De tijden van “{text}” beginnen pas na 24 uur. Dat staat zo in het bestand, maar kan door Excel komen.', repair: 'Deel deze waarden door 1000', was: 'in het bestand:',
+    outFile: 'platen.csv',
+    heads: { file: 'bestand', device: 'apparaat', date: 'datum', plate: 'plaat', well: 'well', row: 'rij', column: 'kolom', sample: 'monster', group: 'groep', conc: 'concentratie', dilution: 'verdunning', measurement: 'meting', kind: 'soort', type: 'techniek', nm: 'golflengte_nm', ex: 'excitatie_nm', em: 'emissie_nm', cycle: 'cyclus', time: 'tijd_s', temp: 'temperatuur_C', value: 'waarde', remark: 'opmerking' },
+    words: { raw: 'gemeten', calculated: 'berekend', unnamed: 'meting', was: 'in het bestand:', absorbance: 'absorptie', fluorescence: 'fluorescentie', luminescence: 'luminescentie', 'fluorescence polarization': 'fluorescentiepolarisatie', 'time-resolved fluorescence': 'tijdsopgeloste fluorescentie' },
+    limits: ['Controleer een paar waarden: klik erop en het programma toont de cel waar ze vandaan komen.', 'Plaatlezer rekent niets uit. Waarden die de software van de reader al had berekend, krijgen in de kolom soort “berekend”.', 'OVRFLW, >4.000 en andere tekst worden geen getal. De tekst staat in de kolom opmerking.', 'Tijden staan in seconden. Datums staan zoals ze in het bestand staan, want 3/4 kan maart of april zijn.', 'Oude .xls-bestanden en experimentbestanden (.xpt, .skax) worden niet gelezen, en scans binnen een well worden overgeslagen.'],
+  },
+  en: {
+    app: 'Plate Reader Converter', choose: 'Open exports', startTitle: 'From export to one tidy table',
+    startText: 'Drag the exports of your plate reader into this window. The program finds the plates, marks them in the file and gives every value its own row, with well, sample, wavelength and time.',
+    example: 'Open the example', privacy: 'Your files stay on your own computer.', before: 'The export', after: 'The table',
+    startFormats: 'Reads .xlsx, .csv and .txt from Gen5 (BioTek/Agilent), i-control, SparkControl and Magellan (Tecan), MARS and SMART Control (BMG), SoftMax Pro (Molecular Devices), SkanIt and Multiskan (Thermo), EnVision, Victor and Kaleido (PerkinElmer/Revvity). Other exports often work too, as long as the wells are in them.',
+    found: 'Found', original: 'In the file', tidy: 'The table', sheet: 'Sheet', sheetOf: '{name}, sheet {i}', remove: 'Remove {name}', files: 'Files',
+    measureName: 'Name of the measurement', include: 'Include', show: 'Show in the file',
+    wells: '{n} wells', wellsTimes: '{n} wells, {m} time points', wellsWaves: '{n} wells, {m} wavelengths', raw: 'measured', calculated: 'calculated by the software', copyOf: 'The same values are already in another block.', unnamed: 'measurement',
+    layoutFound: 'From the file: {what} of {n} wells', layoutOwn: 'Added by you: {what} of {n} wells', f_sample: 'sample name', f_group: 'group', f_conc: 'concentration', f_dilution: 'dilution',
+    addNames: 'Add a plate layout', layoutTitle: 'Add a plate layout', layoutHelp: 'In Excel, copy the grid with names (with or without the letters and numbers along it), or two columns with well and name. Paste it here.', layoutWhat: 'These are', layoutPlate: 'For', layoutAll: 'all plates', layoutText: 'Plate layout', add: 'Add', cancel: 'Cancel', layoutBad: 'There are no wells or names in this.', layoutRead: '{n} wells read, from {a} to {b}.',
+    shape: 'Shape', shape_long: 'One value per row', shape_measurements: 'Measurements side by side', shape_wells: 'Wells side by side',
+    decimal: 'Numbers', decimal_nl: '1,5 (Dutch Excel)', decimal_en: '1.5 (R, Python, GraphPad)', save: 'Save as CSV', copy: 'Copy', copied: 'Copied: {rows} rows. Paste them into Excel.', copyFail: 'Copying failed. Use Save as CSV.',
+    size: '{rows} rows, {cols} columns', pick: 'Click a value to see where it comes from.', picked: '{well}, {name}: {value}. Found in cell {cell} of {file}.', pickedSheet: '{well}, {name}: {value}. Found in cell {cell} of sheet {sheet} in {file}.', nothing: 'no number ({flag})',
+    clash: 'Some wells have two values with the same name. They are below each other; give the measurements their own names to separate them.', empty: 'Switch on a measurement on the left.',
+    noWells: 'There are no wells in {name}. Export the plate with rows A to H and columns 1 to 12, or as a list with a Well column.', opened: '{name} is open.',
+    e_broken: '{name} is damaged or was not saved completely. Export it again.', e_notExcel: '{name} is not an Excel file with sheets.', e_emptyFile: '{name} is empty.', e_oldExcel: '{name} is an old .xls file or an experiment file of the reader. Open it in Excel and save it as .xlsx, or export it again.', e_xml: '{name} is XML. Choose text, CSV or Excel in the software of the reader.', e_binary: '{name} is not a text or Excel file. Make an export in the software of the reader first.', e_other: '{name} could not be read.',
+    w_timeUnit: 'The times from row {where} have no unit. They were read as seconds.', w_unknownKey: 'Column “{text}” in row {where} was not recognised and is not in the table.', w_looseRows: 'Row {where} (“{text}”) belongs to no well and was skipped.', w_bare: 'The plate in row {where} has no letters and numbers. The first value was read as A1.', w_wellScan: 'The measurement in row {where} is a scan inside the wells. It was skipped.',
+    w_thousands: 'All numbers with a comma look like “{text}”. They were read with a decimal comma. If that is wrong, export without a thousands separator.',
+    w_thousandfold: '“{text}”: {count} values are probably 1000 times too large. Excel with Dutch settings reads 1.060 as 1060 but leaves 0.809 alone.', w_lateStart: 'The times of “{text}” only start after 24 hours. The file says so, but Excel may be the cause.', repair: 'Divide these values by 1000', was: 'in the file:',
+    outFile: 'plates.csv',
+    heads: { file: 'file', device: 'device', date: 'date', plate: 'plate', well: 'well', row: 'row', column: 'column', sample: 'sample', group: 'group', conc: 'concentration', dilution: 'dilution', measurement: 'measurement', kind: 'kind', type: 'technique', nm: 'wavelength_nm', ex: 'excitation_nm', em: 'emission_nm', cycle: 'cycle', time: 'time_s', temp: 'temperature_C', value: 'value', remark: 'remark' },
+    words: { raw: 'measured', calculated: 'calculated', unnamed: 'measurement', was: 'in the file:', absorbance: 'absorbance', fluorescence: 'fluorescence', luminescence: 'luminescence', 'fluorescence polarization': 'fluorescence polarization', 'time-resolved fluorescence': 'time-resolved fluorescence' },
+    limits: ['Check a few values: click them and the program shows the cell they come from.', 'The program calculates nothing. Values that the software of the reader had already calculated are marked “calculated” in the kind column.', 'OVRFLW, >4.000 and other text do not become a number. The text is in the remark column.', 'Times are in seconds. Dates are as they are in the file, because 3/4 can be March or April.', 'Old .xls files and experiment files (.xpt, .skax) are not read, and scans inside a well are skipped.'],
+  },
+};
+</script>
+<script>
+'use strict';
+// The screen. kit.js supplies $, el, t, num, download, onFiles, seal, recall and remember; read.js and plate.js do the work.
+const S = { files: [], own: [], problems: [], now: 0, sheet: 0, shape: recall('shape', 'long'), decimal: recall('decimal'), picked: null, note: '' };
+let rows = [], out = [], marks = new Map(); // the tidy rows, the table that is saved, and which cells of the sheet were used
+const COLORS = 8;
+const colorOf = (f, b) => f.values.indexOf(b) % COLORS + 1;
+const colName = (c) => (c < 26 ? '' : String.fromCharCode(64 + Math.floor(c / 26))) + String.fromCharCode(65 + c % 26);
+const file = () => S.files[S.now];
+const decimal = () => S.decimal ?? lang;
+const show = (v) => (typeof v === 'number' ? (decimal() === 'nl' ? String(v).replace('.', ',') : String(v)) : v ?? '');
+
+// ---------- a large table of which only the visible part is drawn ----------
+// at(r, c) gives { text, cls }; pick(r, c) runs after a click.
+function makeGrid(box, pick) {
+  const H = 25, G = 52;
+  let data = { rows: 0, widths: [], head: () => '', at: () => ({ text: '' }) }, lefts = [0];
+  const corner = el('div', { className: 'corner' }), head = el('div', { className: 'heads' }), top = el('div', { className: 'top' }, corner, head);
+  const gutter = el('div', { className: 'gutter' }), cells = el('div', { className: 'cells' }), body = el('div', { className: 'body' }, gutter, cells);
+  box.replaceChildren(top, body);
+  const place = (e, x, y, w) => { e.style.cssText = `left:${x}px;top:${y}px;width:${w}px`; return e; };
+  function draw() {
+    const x0 = box.scrollLeft, x1 = x0 + box.clientWidth, r0 = Math.max(0, Math.floor(box.scrollTop / H) - 4), r1 = Math.min(data.rows, Math.ceil((box.scrollTop + box.clientHeight) / H) + 4);
+    let c0 = 0;
+    while (c0 < data.widths.length && lefts[c0 + 1] < x0) c0++;
+    let c1 = c0;
+    while (c1 < data.widths.length && lefts[c1] < x1) c1++;
+    const h = [], g = [], k = [];
+    for (let c = c0; c < c1; c++) h.push(place(el('div', { textContent: data.head(c), title: data.head(c) }), lefts[c], 0, data.widths[c]));
+    for (let r = r0; r < r1; r++) {
+      g.push(place(el('div', { textContent: r + 1 }), 0, r * H, G));
+      for (let c = c0; c < c1; c++) {
+        const v = data.at(r, c);
+        if (v.text === '' && !v.cls) continue;
+        const e = place(el('div', { textContent: v.text, className: v.cls ?? '' }), lefts[c], r * H, data.widths[c]);
+        if (String(v.text).length * 7 > data.widths[c]) e.title = v.text;
+        e.dataset.r = r; e.dataset.c = c;
+        k.push(e);
+      }
+    }
+    head.replaceChildren(...h); gutter.replaceChildren(...g); cells.replaceChildren(...k);
+  }
+  let waiting = false;
+  const later = () => { if (!waiting) { waiting = true; requestAnimationFrame(() => { waiting = false; draw(); }); } };
+  box.addEventListener('scroll', later);
+  new ResizeObserver(later).observe(box);
+  cells.onclick = (e) => { const d = e.target.dataset; if (d.r) pick(Number(d.r), Number(d.c)); };
+  return {
+    set(next, keep) {
+      data = next;
+      lefts = [0];
+      for (const w of data.widths) lefts.push(lefts.at(-1) + w);
+      const wide = lefts.at(-1), high = data.rows * H;
+      for (const e of [head, cells]) e.style.width = `${wide}px`;
+      for (const e of [top, body]) e.style.width = `${wide + G}px`;
+      cells.style.height = gutter.style.height = `${high}px`;
+      if (!keep) box.scrollTo(0, 0);
+      draw();
+    },
+    to(r, c) { // brings a cell into view
+      const x = lefts[c] ?? 0, y = r * H, w = data.widths[c] ?? 0;
+      if (y < box.scrollTop || y + H * 2 > box.scrollTop + box.clientHeight - H) box.scrollTop = y - box.clientHeight / 3;
+      if (x < box.scrollLeft || x + w > box.scrollLeft + box.clientWidth - G) box.scrollLeft = Math.max(0, x - box.clientWidth / 3);
+      draw();
+    },
+    draw,
+  };
+}
+// Wide enough for nine in ten cells, so that one long line at the top of an export doesn't push the plate away.
+const widthsOf = (n, cell, head, most, part = 0.9) => Array.from({ length: n }, (_, c) => {
+  const all = [];
+  for (let r = 0; r < most; r++) { const k = String(cell(r, c)).length; if (k) all.push(k); }
+  return Math.min(210, Math.max(44, Math.max(String(head(c)).length * 1.12, all.sort((a, b) => a - b)[Math.floor((all.length - 1) * part)] ?? 0) * 8 + 19));
+});
+const source = makeGrid($('source'), (r, c) => { const m = marks.get(r * 16384 + c); if (m?.v) choose({ f: file(), b: m.b, v: m.v }, true); });
+const table = makeGrid($('table'), (r, c) => { const x = out.from(r + 1, c); if (x) choose(x.src); });
+
+// ---------- a value and its cell in the file ----------
+function choose(src, fromFile) {
+  S.picked = src;
+  S.note = '';
+  const i = S.files.indexOf(src.f);
+  if (i !== S.now || src.b.sheetIndex !== S.sheet) { S.now = i; S.sheet = src.b.sheetIndex; renderFound(); renderSource(); }
+  source.draw();
+  if (!fromFile) source.to(src.v.r, src.v.c);
+  table.draw();
+  if (fromFile) for (let r = 1; r < out.length; r++) for (let c = S.shape === 'long' ? out[0].length - 1 : 0; c < out[0].length; c++) if (out.from(r, c)?.src.v === src.v) { table.to(r - 1, S.shape === 'long' ? out[0].indexOf(TEXT[lang].heads.value) : c); r = out.length; break; }
+  renderPicked();
+}
+function renderPicked() {
+  const p = S.picked;
+  if (S.note || !p) { $('picked').textContent = S.note || (out.length > 1 ? t('pick') : t('empty')); return; }
+  const value = Plate.readingOf(p.b, p.v), many = p.f.sheets.length > 1;
+  $('picked').textContent = t(many ? 'pickedSheet' : 'picked', { well: Plate.wellName(p.v.row, p.v.col), name: p.b.label || t('unnamed'), value: value === null ? t('nothing', { flag: p.v.flag }) : show(value), cell: colName(p.v.c) + (p.v.r + 1), file: p.f.name, sheet: p.f.sheets[p.b.sheetIndex].name });
+}
+
+// ---------- left: what was found ----------
+function plateMap(b, color) { // one dot per well; the darker, the higher the mean of that well
+  const wells = new Map();
+  for (const v of b.values) { const id = v.row * 48 + v.col, w = wells.get(id) ?? [0, 0]; if (v.value !== null) { w[0] += v.value; w[1]++; } wells.set(id, w); }
+  const h = [...wells.keys()].reduce((a, id) => Math.max(a, Math.floor(id / 48) + 1), 0), w = [...wells.keys()].reduce((a, id) => Math.max(a, id % 48 + 1), 0);
+  const [R, C] = [[8, 12], [16, 24], [32, 48]].find(([y, x]) => h <= y && w <= x), means = [...wells.values()].filter((x) => x[1]).map((x) => x[0] / x[1]), lo = means.reduce((a, x) => Math.min(a, x), Infinity), hi = means.reduce((a, x) => Math.max(a, x), -Infinity);
+  const map = el('canvas', { className: 'map', width: 144, height: 96 }), g = map.getContext('2d'), s = 144 / C, css = getComputedStyle(document.documentElement);
+  const paint = css.getPropertyValue(`--dot${color}`), rim = css.getPropertyValue('--rim');
+  map.setAttribute('aria-hidden', 'true');
+  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) {
+    const v = wells.get(y * 48 + x);
+    g.beginPath(); g.arc(s * (x + 0.5), s * (y + 0.5), s * 0.38, 0, 7);
+    if (v?.[1]) { g.globalAlpha = 0.12 + 0.88 * (hi > lo ? (v[0] / v[1] - lo) / (hi - lo) : 1); g.fillStyle = paint; g.fill(); g.globalAlpha = 1; }
+    if (v || C < 48) { g.strokeStyle = v ? paint : rim; g.lineWidth = v ? 1.2 : 0.7; g.stroke(); }
+  }
+  return map;
+}
+function describe(b) {
+  const n = new Set(b.values.map((v) => v.row * 48 + v.col)).size, times = new Set(b.values.map((v) => v.time ?? v.cycle)).size, waves = new Set(b.values.map((v) => v.nm)).size;
+  const light = b.nm ? `${b.nm} nm` : b.ex ? `${b.ex}/${b.em} nm` : '';
+  return [t(waves > 1 ? 'wellsWaves' : times > 1 ? 'wellsTimes' : 'wells', { n: num(n), m: num(waves > 1 ? waves : times) }), light, t(b.calculated ? 'calculated' : 'raw')].filter(Boolean).join(', ');
+}
+function renderFound() {
+  const f = file();
+  $('tabs').hidden = S.files.length < 2;
+  $('tabs').setAttribute('aria-label', t('files'));
+  $('tabs').replaceChildren(...S.files.map((x, i) => {
+    const open = el('button', { type: 'button', textContent: x.name, onclick: () => { S.now = i; S.sheet = x.values[0]?.sheetIndex ?? 0; renderFound(); renderSource(); } });
+    open.setAttribute('aria-pressed', i === S.now);
+    const gone = el('button', { type: 'button', className: 'x', textContent: '×', onclick: () => { S.files.splice(i, 1); S.now = 0; S.sheet = S.files[0].values[0]?.sheetIndex ?? 0; if (S.picked?.f === x) S.picked = null; renderAll(); } });
+    gone.setAttribute('aria-label', t('remove', { name: x.name }));
+    return el('span', {}, open, gone);
+  }));
+  $('device').textContent = [S.files.length < 2 ? f.name : '', f.about.device, f.about.date].filter(Boolean).join(', ');
+  $('warnings').replaceChildren(...f.warnings.filter((w) => w.code !== 'thousandfold').map((w) => el('li', {}, t(`w_${w.code}`, w))));
+  $('blocks').replaceChildren(...f.values.map((b) => {
+    const color = colorOf(f, b), name = el('input', { type: 'text', value: b.label, placeholder: t('unnamed'), spellcheck: false, onchange: () => { b.label = name.value.trim(); renderTable(true); } });
+    name.setAttribute('aria-label', t('measureName'));
+    const on = el('input', { type: 'checkbox', checked: b.include, onchange: () => { b.include = on.checked; item.classList.toggle('off', !b.include); renderTable(); renderSource(true); } });
+    on.setAttribute('aria-label', `${t('include')}: ${b.label || t('unnamed')}`);
+    const map = el('button', { type: 'button', className: 'jump', title: t('show'), onclick: () => { S.sheet = b.sheetIndex; renderSource(); source.to(b.rect.r0, b.rect.c0); } }, plateMap(b, color));
+    map.setAttribute('aria-label', `${t('show')}: ${b.label || t('unnamed')}`);
+    const item = el('li', { className: `m${color}${b.include ? '' : ' off'}` }, map, el('div', {}, el('div', { className: 'name' }, on, name), el('p', {}, describe(b))));
+    if (b.copyOf) item.lastChild.append(el('p', { className: 'dim' }, t('copyOf')));
+    if (b.thousand) {
+      const fix = el('input', { type: 'checkbox', checked: b.repair, onchange: () => { b.repair = fix.checked; renderTable(); renderPicked(); } });
+      item.append(el('div', { className: 'alarm' }, el('p', {}, t('w_thousandfold', { text: b.label || t('unnamed'), count: num(b.thousand) })), el('label', { className: 'check' }, fix, t('repair'))));
+    }
+    return item;
+  }));
+  $('layouts').replaceChildren(...f.layouts.map((l) => el('li', {}, t('layoutFound', { what: t(`f_${l.layout}`), n: num(l.cells.length) }))), ...S.own.map((l, i) => {
+    const gone = el('button', { type: 'button', className: 'x', textContent: '×', onclick: () => { S.own.splice(i, 1); renderFound(); renderTable(); } });
+    gone.setAttribute('aria-label', t('remove', { name: t(`f_${l.layout}`) }));
+    return el('li', {}, t('layoutOwn', { what: t(`f_${l.layout}`), n: num(l.cells.length) }) + (l.plate ? ` (${l.plate})` : ''), gone);
+  }));
+}
+
+// ---------- middle: the file as it is, with the used cells marked ----------
+function renderSource(keep) {
+  const f = file(), sheet = f.sheets[S.sheet];
+  $('sheetPick').hidden = f.sheets.length < 2;
+  $('sheet').replaceChildren(...f.sheets.map((s, i) => el('option', { value: i, selected: i === S.sheet }, s.name)));
+  marks = new Map();
+  for (const l of f.layouts) if (l.sheetIndex === S.sheet) for (const x of l.cells) marks.set(x.r * 16384 + x.c, { cls: 'text' });
+  for (const b of f.values) if (b.sheetIndex === S.sheet) for (const v of b.values) marks.set(v.r * 16384 + v.c, { cls: `m${colorOf(f, b)}${b.include ? '' : ' off'}`, b, v });
+  const longest = {}; // the measurements themselves always fit
+  for (const k of marks.keys()) { const c = k % 16384; longest[c] = Math.max(longest[c] ?? 0, String(sheet.rows[Math.floor(k / 16384)][c]).length); }
+  const wide = sheet.rows.reduce((a, r) => Math.max(a, r.length), 1), cell = (r, c) => sheet.rows[r]?.[c] ?? '';
+  source.set({ rows: sheet.rows.length, widths: widthsOf(wide, cell, colName, Math.min(sheet.rows.length, 120), 0.7).map((w, c) => Math.min(130, Math.max(w, (longest[c] ?? 0) * 8.7 + 19))), head: colName,
+    at: (r, c) => { const m = marks.get(r * 16384 + c); return { text: cell(r, c), cls: (m?.cls ?? '') + (S.picked && m?.v === S.picked.v ? ' here' : '') }; } }, keep);
+}
+
+// ---------- right: the tidy table ----------
+function renderTable(keep) {
+  rows = Plate.tidy(S.files, S.own, TEXT[lang].words);
+  out = rows.length ? Plate.table(rows, S.shape, TEXT[lang].heads) : Object.assign([[]], { from: () => null });
+  const head = out[0], valueCol = S.shape === 'long' ? head.indexOf(TEXT[lang].heads.value) : -1;
+  $('size').textContent = rows.length ? t('size', { rows: num(out.length - 1), cols: num(head.length) }) + (out.clash ? `. ${t('clash')}` : '') : '';
+  $('save').disabled = $('copy').disabled = !rows.length;
+  table.set({ rows: out.length - 1, widths: widthsOf(head.length, (r, c) => show(out[r + 1]?.[c]), (c) => head[c], Math.min(out.length - 1, 120), 1), head: (c) => head[c],
+    at: (r, c) => {
+      const v = out[r + 1][c], x = c === valueCol || (S.shape !== 'long' && v !== '') ? out.from(r + 1, c) : null, isValue = x && (c === valueCol || head[c] === x.well || String(head[c]).startsWith(x.measurement));
+      const row = S.picked && (S.shape === 'long' ? out.from(r + 1, c)?.src.v === S.picked.v : isValue && x.src.v === S.picked.v);
+      return { text: show(v), cls: (typeof v === 'number' ? 'num' : '') + (isValue ? ` m${colorOf(x.src.f, x.src.b)}` : '') + (row ? ' here' : '') };
+    } }, keep);
+  renderPicked();
+}
+
+function renderAll() {
+  $('start').hidden = !!S.files.length;
+  $('work').hidden = !S.files.length;
+  $('clear').disabled = !S.files.length && !S.problems.length;
+  $('problems').hidden = !S.problems.length;
+  $('problems').replaceChildren(...S.problems.map(([k, v]) => el('li', {}, t(k, v))));
+  for (const [id, list, now] of [['shape', ['long', 'measurements', 'wells'], S.shape], ['decimal', ['nl', 'en'], decimal()]]) $(id).replaceChildren(...list.map((x) => el('option', { value: x, selected: x === now }, t(`${id}_${x}`))));
+  if (!S.files.length) return renderStart();
+  renderFound();
+  renderSource();
+  renderTable();
+}
+const render = renderAll; // kit.js calls render() at the start and after a change of language
+
+// ---------- the start screen shows the example ----------
+function renderStart() {
+  const f = Plate.parse(Read.text(Example.files[0].text), Example.files[0].name), sheet = f.sheets[0].rows, b = f.values[0], from = b.rect.r0;
+  const used = new Map(f.values.flatMap((x) => x.values.map((v) => [v.r * 99 + v.c, `m${colorOf(f, x)}`])));
+  $('demoBefore').replaceChildren(...sheet.slice(from, from + 7).map((r, i) => el('tr', {}, ...[0, 1, 2, 3, 4, 5].map((c) => el('td', { className: used.get((from + i) * 99 + c) ?? '' }, r[c] ?? '')))));
+  const h = TEXT[lang].heads, list = Plate.tidy([f], [], TEXT[lang].words).filter((r) => r.well === 'A1' || r.well === 'A2' || r.well === 'A3').sort((x, y) => x.column - y.column);
+  $('demoAfter').replaceChildren(el('tr', {}, ...['well', 'sample', 'conc', 'measurement', 'value'].map((k) => el('th', {}, h[k]))),
+    ...list.map((r) => el('tr', {}, ...['well', 'sample', 'conc', 'measurement', 'value'].map((k) => el('td', { className: k === 'value' ? `m${colorOf(f, r.src.b)}` : '' }, show(r[k]))))));
+}
+
+// ---------- opening, saving, copying ----------
+async function open(list) {
+  S.problems = [];
+  for (const { name, bytes } of list) {
+    try {
+      const f = Plate.parse(await Read.sheets(bytes), name);
+      if (f.values.length) S.files.push(f); else S.problems.push(['noWells', { name }]);
+    } catch (e) { if (!e.code) console.error(e); S.problems.push([['broken', 'notExcel', 'emptyFile', 'oldExcel', 'xml', 'binary'].includes(e.code) ? `e_${e.code}` : 'e_other', { name }]); }
+  }
+  if (S.files.length) { S.picked = null; S.now = Math.min(S.now, S.files.length - 1); S.sheet = file().values[0].sheetIndex; }
+  renderAll();
+  const first = file()?.values[0];
+  if (first) source.to(first.rect.r0, first.rect.c0);
+}
+$('example').onclick = () => open(Example.files.map((f) => ({ name: f.name, bytes: new TextEncoder().encode(f.text) })));
+$('sheet').onchange = () => { S.sheet = Number($('sheet').value); renderSource(); };
+$('shape').onchange = () => { S.shape = $('shape').value; remember('shape', S.shape); renderTable(); };
+$('decimal').onchange = () => { S.decimal = $('decimal').value; remember('decimal', S.decimal); renderTable(true); };
+$('save').onclick = () => download(t('outFile'), Kit.toCsv(out, decimal()));
+$('copy').onclick = async () => {
+  const text = out.map((r) => r.map((v) => (typeof v === 'number' ? show(v) : /^[=+@]/.test(v) ? `'${v}` : String(v).replace(/[\t\r\n]/g, ' '))).join('\t')).join('\r\n');
+  try { await navigator.clipboard.writeText(text); S.note = t('copied', { rows: num(out.length - 1) }); } catch { S.note = t('copyFail'); }
+  renderPicked();
+};
+$('table').onkeydown = (e) => { // arrow up and down go from value to value
+  if (!['ArrowDown', 'ArrowUp'].includes(e.key) || S.shape !== 'long' || out.length < 2) return;
+  e.preventDefault();
+  const i = S.picked ? rows.findIndex((r) => r.src.v === S.picked.v) : -1, next = Math.min(rows.length - 1, Math.max(0, i + (e.key === 'ArrowDown' ? 1 : -1)));
+  choose(rows[next].src);
+  table.to(next, 0);
+};
+
+// ---------- a plate layout from the clipboard ----------
+const layoutNow = () => ($('layoutText').value.trim() ? Plate.layoutFrom($('layoutText').value) : null);
+$('names').onclick = () => {
+  $('layoutText').value = '';
+  $('layoutText').setAttribute('aria-label', t('layoutText'));
+  $('layoutState').textContent = '';
+  $('layoutAdd').disabled = true;
+  $('layoutField').replaceChildren(...['sample', 'group', 'conc', 'dilution'].map((k) => el('option', { value: k }, t(`f_${k}`))));
+  const plates = [...new Set(S.files.flatMap((f) => f.values.map((b) => b.plate)))].filter(Boolean);
+  $('layoutPlate').replaceChildren(el('option', { value: '' }, t('layoutAll')), ...plates.map((p) => el('option', { value: p }, p)));
+  $('layoutBox').showModal();
+};
+$('layoutText').oninput = () => {
+  seal();
+  const l = layoutNow(), sorted = l?.cells.toSorted((a, b) => a.row - b.row || a.col - b.col);
+  $('layoutAdd').disabled = !l;
+  $('layoutState').textContent = l ? t('layoutRead', { n: num(l.cells.length), a: Plate.wellName(sorted[0].row, sorted[0].col), b: Plate.wellName(sorted.at(-1).row, sorted.at(-1).col) }) : $('layoutText').value.trim() ? t('layoutBad') : '';
+};
+$('layoutAdd').onclick = () => { S.own.unshift({ ...layoutNow(), layout: $('layoutField').value, plate: $('layoutPlate').value }); $('layoutBox').close(); renderFound(); renderTable(); };
+$('layoutCancel').onclick = () => $('layoutBox').close();
+
+onFiles(async (list) => open(await Promise.all(list.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })))));
+$('theme').addEventListener('change', () => { if (S.files.length) renderFound(); });
+start();
+</script>
+</body>
+</html>
